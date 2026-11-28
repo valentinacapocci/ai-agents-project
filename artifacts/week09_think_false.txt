@@ -1,0 +1,3 @@
+qwen3-vl:4b | INV-001 | clean | live | think=False
+Request failed: timed out
+Elapsed: 300.1 s

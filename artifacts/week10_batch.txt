@@ -1,0 +1,6 @@
+gold set: 58 cases, own, run 2 time(s), unattended
+
+Index built with nomic-embed-text:latest in 119.91 seconds
+blocked 60  ok 56
+stubs: none
+116 traces appended to artifacts/traces.jsonl

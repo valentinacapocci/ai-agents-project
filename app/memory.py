@@ -22,9 +22,16 @@ import secrets
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from functools import cached_property
+from functools import cache
 
 DEFAULT_PATH = Path("artifacts/memory_store.json")
+
+@cache
+def _shared_corpus_index():
+    from .chunking import load_chunks
+    from .retrieval import DenseIndex
+
+    return DenseIndex(load_chunks(size=600, overlap=80))
 
 
 @dataclass
@@ -82,12 +89,9 @@ class MemoryStore:
         self.save()
         return handle
     
-    @cached_property
+    @property
     def corpus_index(self):
-        from .chunking import load_chunks
-        from .retrieval import DenseIndex
-
-        return DenseIndex(load_chunks(size=600, overlap=80))
+        return _shared_corpus_index()
 
     def search(self, subject: str, query: str, k: int = 3) -> list[str]:
         if k <= 0 or not query.strip():

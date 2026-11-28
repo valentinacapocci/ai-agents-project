@@ -1,0 +1,28 @@
+Index built with nomic-embed-text:latest in 95.98 seconds
+
+Original query, top 5: 0/2 required sections
+Superseded page present: False
+1 RB-ARRIVEE | Who must declare
+2 RB-TRANSPORT | The communal shuttle
+3 RB-ARRIVEE | (intro)
+4 RB-TRANSPORT | (intro)
+5 RB-HIVER | What the commune clears
+
+Split queries, merged top 5: 1/2 required sections
+Superseded page present: True
+1 RB-ARRIVEE | Who must declare
+2 RB-VIGNETTE | Who can apply
+3 RB-ARRIVEE | Deadline
+4 RB-VIGNETTE-2024 | Who can apply
+5 RB-ARRIVEE | Deadline
+
+Split queries, all unique hits: 2/2 required sections
+Superseded page present: True
+1 RB-ARRIVEE | Who must declare
+2 RB-VIGNETTE | Who can apply
+3 RB-ARRIVEE | Deadline
+4 RB-VIGNETTE-2024 | Who can apply
+5 RB-ARRIVEE | Deadline
+6 RB-VIGNETTE | How to apply
+7 RB-VIGNETTE | Fees
+8 RB-ARRIVEE | (intro)

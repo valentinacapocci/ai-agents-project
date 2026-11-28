@@ -9,6 +9,9 @@ from langgraph.types import Command, interrupt
 from pydantic import ValidationError
 from typing_extensions import TypedDict
 
+from queue import Empty, Queue
+from threading import Thread
+
 from project.trace import repo_root
 
 from .extractor import ServiceRequest
@@ -26,10 +29,22 @@ def approval_node(state: ApprovalState) -> dict:
 def read_decision(payload: dict) -> dict:
     print(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
     print("Type approve, reject, or edit {JSON fields}: ", end="", flush=True)
-    if not select.select([sys.stdin], [], [], 300)[0]:
+    if sys.platform == "win32":
+        lines: Queue[str] = Queue(maxsize=1)
+        Thread(target=lambda: lines.put(sys.stdin.readline()), daemon=True).start()
+        try:
+            line = lines.get(timeout=300)
+        except Empty:
+            return {"verdict": "timeout", "by": "system"}
+    else:
+        if not select.select([sys.stdin], [], [], 300)[0]:
+            return {"verdict": "timeout", "by": "system"}
+        line = sys.stdin.readline()
+
+    if not line:
         return {"verdict": "timeout", "by": "system"}
 
-    verdict, _, edits = sys.stdin.readline().strip().partition(" ")
+    verdict, _, edits = line.strip().partition(" ")
     if verdict == "approve" and not edits:
         return {"verdict": "approve", "by": "operator"}
     if verdict == "edit":

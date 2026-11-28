@@ -41,6 +41,7 @@ def record(arch: str, run_index: int, outcome: str, **notes) -> None:
                                     architecture=arch),
         user_input=TASK)
     with rec.step("check", "run_tests") as span:
+        span.ok = notes["green"] 
         span.detail(**{k: str(v)[:200] for k, v in notes.items()})
     rec.finish(output=str(notes.get("fix", "")), outcome=outcome, **{
         k: str(v)[:300] for k, v in notes.items()})

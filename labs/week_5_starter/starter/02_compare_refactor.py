@@ -68,6 +68,7 @@ def record(index: int, row: dict) -> None:
         user_input=TASK,
     )
     with rec.step("check", "verify_refactor") as span:
+        span.ok = row["green"]
         span.detail(**{key: str(value)[:200] for key, value in row.items()})
     rec.finish(
         output=str(row.get("fix") or ""),
