@@ -1117,6 +1117,8 @@ I inspected the unflagged runs and found 95 blocks with an explicit decision the
 
 I updated `app/pipeline.py` so future reviewer rejections appear in `checks_fired`. A mocked rejection produced a `blocked` trace that the course metric flagged. The review step kept `ok=True` because the reviewer completed its check. The test made no Ollama calls and did not append a trace, so the historical result remains 15 of 131.
 
+I reran the original 58 text cases twice after the logging fix. The new batch saved 116 traces: 56 `ok` and 60 `blocked`. The course metric flagged 34 of 60 unsuccessful runs (56.7%), clearing the unchanged 50% threshold. All nine Week 10 tests passed in 0.36 seconds when I pointed the harness at `artifacts/week10_postfix_traces.jsonl`.
+
 **How I made the gates fail on purpose**
 
 I tested the judged gates using my saved live Windows scores. At a temporary cutoff of 0.15, the agreement gate failed at 6 of 12 labels, and the no-false-passes gate caught six answers labelled `fail` that cleared the cutoff. The threshold-stability gate passed at 0.15 because agreement stayed within its tolerance as the cutoff moved.

@@ -8,6 +8,7 @@ contract, which is the reason this file is forty lines instead of a parser.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path

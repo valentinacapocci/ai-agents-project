@@ -7,6 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: "."
+      WEEK10_TRACES_PATH: "artifacts/week10_postfix_traces.jsonl"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
