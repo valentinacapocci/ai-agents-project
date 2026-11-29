@@ -1087,7 +1087,7 @@ A false pass is worse because it can let a resident act on a made-up fee or appl
 
 **What I would run in a pre-commit hook, in CI, and before a release**
 
-I added a GitHub Actions workflow in `.github/workflows/week10-free-checks.yml` to run and time the free gates on pushes and pull requests. I chose CI so the predictability failure stays visible without blocking local edits. The first CI run and its wall-clock time are pending. I would also check saved judge scores in CI and rerun the live judge before a release or after changing the model or rubric.
+I added a GitHub Actions workflow in `.github/workflows/week10-free-checks.yml` to run and time the free gates on pushes and pull requests. I chose CI so the predictability failure stays visible without blocking local edits. The first GitHub Actions run completed the free-only checks in 0.752 seconds wall-clock. Five checks passed, one failed, and three judged checks were deselected. The predictability gate was the only failure, with 15 of 131 unsuccessful runs flagged (11.5%) against the 50% floor. I would also check saved judge scores in CI and rerun the live judge before a release or after changing the model or rubric.
 
 ## The gates
 
@@ -1117,7 +1117,11 @@ I updated `app/pipeline.py` so future reviewer rejections appear in `checks_fire
 
 **How I made the gates fail on purpose**
 
-The threshold sweep demonstrates a false-pass condition. At 0.15, six answers labelled `fail` pass on both sets of scores. The full harness also exposed the real predictability failure on my traces. I still need to exercise each gate with a separate deliberate failure. The three judged pytest gates passed on the supplied scores. I have not rerun those tests against the separately saved live scores.
+I tested the judged gates using my saved live Windows scores. At a temporary cutoff of 0.15, the agreement gate failed at 6 of 12 labels, and the no-false-passes gate caught six answers labelled `fail` that cleared the cutoff. The threshold-stability gate passed at 0.15 because agreement stayed within its tolerance as the cutoff moved.
+
+I then tested threshold stability at 0.40. Raising the cutoff to 0.45 moved agreement from 9 of 12 to 12 of 12. The gate failed as expected because agreement changed by three cases and the tolerance is one. My normal cutoff is still 0.50, where all three judged gates passed.
+
+The full harness also exposed the real predictability failure on my traces. I tested each free gate separately with temporary data: an empty trace list, a trace missing its model, inconsistent condition keys, an error without a failure signal, duplicate gold case IDs, and a gold set containing cases from just one week. Each gate raised the expected assertion. These tests made no model calls and left the saved artifacts untouched. The three judged pytest gates passed on the supplied scores. I reran the three judged gates against my saved Windows scores at a threshold of 0.50. All three passed, with six free checks deselected. Pytest reported 0.14 seconds.
 
 **Which gates use a fixed number and why I kept it**
 
@@ -1129,6 +1133,4 @@ A trace marked `ok` shows that the app completed its recorded path. I would need
 
 ## Pending work
 
-- Record the test summary and wall-clock time from the first GitHub Actions run.
-- Test each gate with a deliberate failure and rerun the judged gates using the saved live scores.
 - Check the reference fields for my photographed `INV-006` before adding it to the gold set.
