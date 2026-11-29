@@ -521,7 +521,7 @@ The smoke test exposed a false approval. The reviewer accepted changing the defa
 
 Would I ship it: For Task A, I would choose C among the tested setups because it passed 3/3. I would reconsider if B matched that pass rate on more trials or if controlled tests showed that the reviewer often approved incorrect patches.
 
-Extra cost: C used about **615 more tokens** and took **7.0 fewer seconds per run** than B. Those are full-pipeline averages. C's planner chose `discounts.py` in all three trials, while B chose other files. I did not time or count the reviewer call separately, so I cannot isolate its overhead or attribute the pass-rate difference to the review step alone.
+In my original Task A comparison, architecture C used about 615 more tokens and took 7.0 fewer seconds per run than B. Those averages cover both pipelines in full, and the planners proposed different edits. During Week 11, I measured the reviewer separately in three live trials with qwen2.5:7b on WSL Ollama. I gave it the same off-peak discount fix and failing test output each time. It approved the fix in all three trials and averaged 119.5 seconds and 540 tokens per run. The timing covers the reviewer call itself, with the planner, fixer, and test setup outside the timer. I saved the run in artifacts/week05_reviewer_live.txt.
 
 The case where it would earn its cost:
 
@@ -610,6 +610,8 @@ The original test sent the identical `2026-07-28` request in both modes. Both mo
 The legacy session-mode server returned this exact error:
 
 > Bad Request: Missing session ID
+
+I repeated the wire test with MCP SDK 2.0.0rc1. All three checks passed. I saved the output in artifacts/week06_wire_comparison.txt.
 
 The two-server handle demonstration shows that both instances can resolve a case from the shared file. By itself, it cannot show whether HTTP requests depend on a transport session. The handle identifies application state in either transport mode.
 
@@ -925,6 +927,8 @@ Whether the model invented a value or refused to give one, and the two condition
 I observed both a wrong returned amount that the checks caught and refusals where the extraction had missing amounts. Downscaling and JPEG compression are plausible contributors to the caught error because they reduce fine text detail. The combined variant did not isolate either effect, and the cause of the clean refusals is unknown.
 
 On 2026-11-28, I ran `qwen3-vl:4b` live on the invoice I photographed, `INV-006.png`, using the same six variants as the supplied-invoice sweep. Both field-group calls timed out at 300 seconds in every variant. The pipeline therefore reported `refused` for all six variants because no usable amounts came back. The supplied invoices yielded at least one correct extraction in every variant. The timeouts prevented me from assessing how accurately the model could read the photographed invoice. The full run is recorded in `artifacts/week09_photo_sweep.txt`.
+
+During Week 11, I reran the six INV-006 variants live with qwen3-vl:4b on Windows Ollama. The clean image, both scale-only variants, and the rotation variant matched all six reference fields. The first error in sweep order came at scale=0.4+jpeg=20. VAT came back as €21.73 instead of €21.25, the total as €146.21 instead of €146.25, and both identifiers were wrong. The checks caught the extraction. With scale=0.4+blur=1.0, the amounts were correct but both identifiers were wrong, so the format check was justified even though the amount-based scorer labelled it false_alarm. JPEG compression also caused problems in the earlier supplied-invoice sweep. Blur left the supplied invoices’ verdicts unchanged relative to 40% scale alone, while it changed the photo’s verdict. The supplied sweep ran on WSL and the photo rerun ran on Windows, so I can’t attribute that difference to the image alone. I saved the clean result in artifacts/week09_photo_windows_clean.txt and the other five results in artifacts/week09_photo_windows_degraded.txt.
 
 ## Untrusted input
 
