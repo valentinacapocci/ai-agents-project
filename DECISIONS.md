@@ -1127,10 +1127,8 @@ The full harness also exposed the real predictability failure on my traces. I te
 
 The 50% predictability floor requires at least half of unsuccessful runs to carry a signal. The 11-of-12 judge agreement floor allows one disagreement on this small label set. The false-pass gate adds a stricter condition for answers the reference labels reject. I kept the one-case tolerance for threshold stability so a small change in cutoff cannot move several verdicts without failing the check.
 
+I would block a release if traces were missing, run conditions were inconsistent, or gold case IDs were duplicated, because those problems make the evaluation unreliable. I would also block on low predictability or judge false passes because failures could go unnoticed or unsupported answers could reach residents. I would treat drops in accuracy, consistency, or robustness as warnings that need investigation before I set release thresholds for those metrics.
+
 ## What I will not claim
 
 A trace marked `ok` shows that the app completed its recorded path. I would need to check the reply against the source material to know whether it gave the resident the right instructions or copied the correct invoice amount. Consistency can also reward the same mistake repeated twice. The live judge agreed with the course labels on 12 examples, including L-09, where my own standard is stricter. To test the judge on my app, I would save representative replies and their sources, label them before judging, and include cases that leave out a step the resident needs to act.
-
-## Pending work
-
-- Check the reference fields for my photographed `INV-006` before adding it to the gold set.
