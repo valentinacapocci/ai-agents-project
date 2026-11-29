@@ -928,7 +928,28 @@ I observed both a wrong returned amount that the checks caught and refusals wher
 
 On 2026-11-28, I ran `qwen3-vl:4b` live on the invoice I photographed, `INV-006.png`, using the same six variants as the supplied-invoice sweep. Both field-group calls timed out at 300 seconds in every variant. The pipeline therefore reported `refused` for all six variants because no usable amounts came back. The supplied invoices yielded at least one correct extraction in every variant. The timeouts prevented me from assessing how accurately the model could read the photographed invoice. The full run is recorded in `artifacts/week09_photo_sweep.txt`.
 
-During Week 11, I reran the six INV-006 variants live with qwen3-vl:4b on Windows Ollama. The clean image, both scale-only variants, and the rotation variant matched all six reference fields. The first error in sweep order came at scale=0.4+jpeg=20. VAT came back as €21.73 instead of €21.25, the total as €146.21 instead of €146.25, and both identifiers were wrong. The checks caught the extraction. With scale=0.4+blur=1.0, the amounts were correct but both identifiers were wrong, so the format check was justified even though the amount-based scorer labelled it false_alarm. JPEG compression also caused problems in the earlier supplied-invoice sweep. Blur left the supplied invoices’ verdicts unchanged relative to 40% scale alone, while it changed the photo’s verdict. The supplied sweep ran on WSL and the photo rerun ran on Windows, so I can’t attribute that difference to the image alone. I saved the clean result in artifacts/week09_photo_windows_clean.txt and the other five results in artifacts/week09_photo_windows_degraded.txt.
+### Windows follow-up — supplied invoices and my photographed invoice
+
+On 2026-11-29, I ran the five supplied invoices and my photograph, `INV-006`, live with `qwen3-vl:4b` on Windows Ollama. Both runs used the same six image variants and two requests per case, one for identity fields and one for amounts.
+
+| Variant | INV-001 | INV-002 | INV-003 | INV-004 | INV-005 | INV-006 photo |
+|---|---|---|---|---|---|---|
+| `clean` | ok | ok | ok | ok | ok | ok |
+| `scale=0.6` | alarm | ok | alarm | ok | ok | ok |
+| `scale=0.4` | ok | ok | alarm | ok | ok | ok |
+| `scale=0.4+jpeg=20` | caught | ok | refuse | ok | ok | caught |
+| `scale=0.4+blur=1.0` | ok | ok | refuse | ok | ok | alarm |
+| `scale=0.4+rotate=4` | ok | ok | alarm | ok | ok | ok |
+
+Across all 36 cases, 27 scored `ok`, five scored `alarm`, two scored `caught`, and two scored `refuse`. The `WRONG` count was zero. Every incorrect amount observed in this sweep triggered a check. The scorer compares the three amounts with ground truth, so an `ok` result alone does not establish that all six fields matched.
+
+`INV-002`, `INV-004`, and `INV-005` scored `ok` under every variant. Adding 4° rotation to the 40% scale image left the verdict unchanged for all six invoices. The first departure from `ok` came at 60% scale for both `INV-001` and `INV-003`. Their identity requests timed out, but their amounts were correct, producing `alarm`. `INV-003` was the least reliable supplied invoice in this run. It was flagged or refused under every degraded variant, and its amount requests timed out under JPEG compression and blur. Those two timeouts account for both refusals. The four timeouts explain where the pipeline lost fields in this run. Repeated trials would be needed to estimate how often each variant times out.
+
+The photograph matched all six reference fields when clean, at both scale-only settings, and with rotation. Under JPEG compression, it returned VAT of €21.73 instead of €21.25 and a total of €146.21 instead of €146.25. Both identifiers were wrong too. The arithmetic, VAT-rate, and format checks fired. `INV-001` also had an incorrect amount caught under JPEG compression. With blur, the photograph's three amounts were correct, but the invoice number and purchase order were wrong. The format warning was justified even though the amount-based scorer labelled the case `alarm`. An identifier-only error could still pass if the wrong identifier has a valid format.
+
+For invoice automation, I would report timeouts and refusals separately from incorrect extractions, and score all six fields against ground truth during evaluation. Before auto-posting, I would validate identifiers against the relevant records where available and route missing or flagged fields to human review. This sweep covers one run per variant on six invoices, including one photograph.
+
+The supplied-invoice results are in `artifacts/week09_sweep_windows.txt` and `artifacts/week09_sweep_windows.json`. The photo results are in `artifacts/week09_photo_windows_clean.txt` and `artifacts/week09_photo_windows_degraded.txt`.
 
 ## Untrusted input
 
