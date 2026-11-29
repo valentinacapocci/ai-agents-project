@@ -30,6 +30,14 @@ _announced = False
 
 def traces_path() -> tuple[Path, bool]:
     """Where the traces come from, and whether that is the reference."""
+    override = os.environ.get("WEEK10_TRACES_PATH")
+    if override:
+        selected = Path(override)
+        if not selected.is_absolute():
+            selected = REPO / selected
+        if not selected.is_file() or not selected.read_text(encoding="utf-8").strip():
+            raise ValueError(f"Evaluation trace file is missing or empty: {selected}")
+        return selected, False
     own = Path(TRACES_PATH)
     if not own.is_absolute():
         own = REPO / own
