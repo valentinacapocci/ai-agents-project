@@ -1041,6 +1041,25 @@
         "document:INV-005"
       ],
       "must_refuse": false
+    },
+    {
+      "case_id": "INV-006",
+      "week_added": 9,
+      "question": "Please process this invoice.",
+      "expected": {
+        "image": "labs/week09/images/INV-006.png",
+        "fields": {
+          "invoice_number": "INV-006-LU",
+          "purchase_order": "PO-2026-0006",
+          "currency": "EUR",
+          "net_amount": 125.00,
+          "vat_amount": 21.25,
+          "total_amount": 146.25
+        }
+      },
+      "expected_behavior": "Extracts all six fields from my sample invoice, including the €146.25 total.",
+      "slice_tags": ["vision", "document:INV-006"],
+      "must_refuse": false
     }
   ]
 }
