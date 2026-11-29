@@ -1081,13 +1081,13 @@ A false pass is worse because it can let a resident act on a made-up fee or appl
 
 | Layer | Model calls | Wall clock | Can it run on every commit? |
 | --- | --- | --- | --- |
-| Deterministic checks | 0 | The full nine-gate pytest run took 0.47 seconds. I did not time the free gates separately. | Yes |
+| Deterministic checks | 0 | The earlier nine-gate run reported 0.47 seconds in pytest. On Windows, the later free-only run took 4.77 seconds wall-clock. | Yes |
 | The four reliability dimensions | 0 | I did not time the free report separately. | Yes |
 | Judge | At least one per scored live case. GEval can make additional requests. | Live case timers summed to 184 seconds, about 15.3 seconds per case. The supplied replay records 49 seconds of model time across 12 cases, about 4.1 seconds per case. | Saved scores can be checked on every commit. |
 
 **What I would run in a pre-commit hook, in CI, and before a release**
 
-I would put the free gates in CI so the predictability failure stays visible without blocking local edits. I would also check the saved judge scores in CI. I would rerun the live judge before a release or when the judge model or rubric changes. Wiring up and timing the free-only check in CI or a hook is still pending.
+I added a GitHub Actions workflow in `.github/workflows/week10-free-checks.yml` to run and time the free gates on pushes and pull requests. I chose CI so the predictability failure stays visible without blocking local edits. The first CI run and its wall-clock time are pending. I would also check saved judge scores in CI and rerun the live judge before a release or after changing the model or rubric.
 
 ## The gates
 
@@ -1107,6 +1107,14 @@ On the 660-trace baseline, eight gates passed and predictability failed. The har
 
 In the Week 5 trace I inspected, `green='False'` appeared alongside `run_tests.ok=True`. I fixed both Week 5 trace writers and checked passing and failing examples for each writer without appending test traces. The refactor writer now marks an incomplete refactor as a failed check even when the tests pass. I kept 13/67 as the historical baseline.
 
+I added five Week 9 invoice cases to the gold set, bringing it from 58 to 63. `INV-001` checks the clean extraction and approval route. `INV-002` checks that an absent purchase order stays null. `INV-003` checks a small, low-contrast total. `INV-004` checks amounts with a thousands separator. `INV-005` checks that the app uses its own posting rules. I used the course ground truth for the field values. The two-pass text batch used the original 58 cases. `python -m project.verify` accepted the expanded gold set and all 848 saved traces.
+
+My first Windows pytest run stopped during collection because the Week 10 loader tried to read UTF-8 artifacts using the Windows default encoding. I set the loader's artifact reads to UTF-8 and reran the free checks. On the 848-trace snapshot, five passed, one failed, and three judged checks were deselected. The command took 4.77 seconds wall-clock and exited with code 1. The predictability gate recognized 15 of 131 unsuccessful runs (11.5%), below its 50% floor.
+
+I inspected the unflagged runs and found 95 blocks with an explicit decision the course metric does not count: 51 reviewer rejections, four operator rejections, and 40 approval timeouts. Counting those decisions in a separate diagnostic gives 110 of 131 runs (84.0%), with 21 still lacking a recognized signal. I kept the course metric and threshold as written.
+
+I updated `app/pipeline.py` so future reviewer rejections appear in `checks_fired`. A mocked rejection produced a `blocked` trace that the course metric flagged. The review step kept `ok=True` because the reviewer completed its check. The test made no Ollama calls and did not append a trace, so the historical result remains 15 of 131.
+
 **How I made the gates fail on purpose**
 
 The threshold sweep demonstrates a false-pass condition. At 0.15, six answers labelled `fail` pass on both sets of scores. The full harness also exposed the real predictability failure on my traces. I still need to exercise each gate with a separate deliberate failure. The three judged pytest gates passed on the supplied scores. I have not rerun those tests against the separately saved live scores.
@@ -1121,6 +1129,6 @@ A trace marked `ok` shows that the app completed its recorded path. I would need
 
 ## Pending work
 
-- Add the Week 9 cases to the gold set and time the free-only checks in CI or a pre-commit hook.
+- Record the test summary and wall-clock time from the first GitHub Actions run.
 - Test each gate with a deliberate failure and rerun the judged gates using the saved live scores.
-- Complete the live approval test with `INV-001` in the assembled app. If the invoice reaches the approval prompt, reject it and record the trace ID and final outcome.
+- Check the reference fields for my photographed `INV-006` before adding it to the gold set.
