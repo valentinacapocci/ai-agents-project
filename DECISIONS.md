@@ -523,6 +523,8 @@ Would I ship it: For Task A, I would choose C among the tested setups because it
 
 In my original Task A comparison, architecture C used about 615 more tokens and took 7.0 fewer seconds per run than B. Those averages cover both pipelines in full, and the planners proposed different edits. During Week 11, I measured the reviewer separately in three live trials with qwen2.5:7b on WSL Ollama. I gave it the same off-peak discount fix and failing test output each time. It approved the fix in all three trials and averaged 119.5 seconds and 540 tokens per run. The timing covers the reviewer call itself, with the planner, fixer, and test setup outside the timer. I saved the run in artifacts/week05_reviewer_live.txt.
 
+I ran one additional matched trial with qwen2.5:7b on WSL Ollama. The original code had one failing test, and all 16 tests passed after I applied the exact edit shown to the reviewer. The reviewer approved the edit because it made bookings starting at 20:00 eligible for the off-peak discount. The review took 216.8 seconds and used 537 tokens. I saved the result in artifacts/week05_reviewer_matched.txt.
+
 The case where it would earn its cost:
 
 A reviewer would earn its cost if it reliably caught violations of a requirement that the tests do not enforce. To check this, I would give it the same correct and incorrect patches with the same test output and record its verdict, tokens, and time separately.
@@ -976,6 +978,8 @@ What I would have to change for the injection to work against the code route:
 A direct injection would require changing what controls approval, such as giving document text or a model’s interpretation of that text authority over the verdict. The current rule still depends on the accuracy of the extracted data. In an app integration test with fixed extraction values, the correct total of €146.25 passed the checks and skipped the gate. Changing only the total to €147.25 fired the arithmetic check and routed the invoice to the Week 8 approval gate. The unattended gate returned timeout, so the invoice stayed unposted. The test used fixed data to verify routing without calling Ollama. Failed checks or a total outside the automatic approval range trigger the gate. Model confidence plays no role.
 
 While working on Week 10, I reran the Week 9 approval test with INV-001.png using qwen3-vl:4b on Windows. The app extracted the correct total of €1,498.54 and asked for approval because it exceeded the €1,000 limit. I entered reject, and the app blocked posting. Trace 4bdfa5540814 records the operator rejection.
+
+During Week 11, I ran my clean INV-006 photograph through the assembled app with qwen3-vl:4b on Windows Ollama. The checks passed, and code triage took the automatic-post path because the total was within the approval limit. The run finished with outcome ok. The two vision calls took 217.1 seconds combined. Trace 2b23139542d8 is in artifacts/traces.jsonl, and the console output is in artifacts/week09_photo_autopost_windows.txt.
 
 ## Cost and latency
 
