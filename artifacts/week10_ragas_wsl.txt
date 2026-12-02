@@ -1,0 +1,12 @@
+answer                faithfulness
+----------------------------------
+grounded                      1.00
+one invented fee              0.50
+wholly invented               0.00
+
+  Faithfulness asks a different question from the week 10 judge.
+  The judge compares an answer to a REFERENCE. Faithfulness
+  compares it to the passages your retriever actually returned,
+  so it separates 'the generator invented something' from 'the
+  retriever fetched the wrong passage'. Week 7 measured the
+  second half. This measures the first.

@@ -1163,8 +1163,22 @@ The 50% predictability floor requires at least half of unsuccessful runs to carr
 I would block a release if traces were missing, run conditions were inconsistent, or gold case IDs were duplicated, because those problems make the evaluation unreliable. I would also block on low predictability or judge false passes because failures could go unnoticed or unsupported answers could reach residents. I would treat drops in accuracy, consistency, or robustness as warnings that need investigation before I set release thresholds for those metrics.
 
 ## What I will not claim
-
 A trace marked `ok` shows that the app completed its recorded path. I would need to check the reply against the source material to know whether it gave the resident the right instructions or copied the correct invoice amount. Consistency can also reward the same mistake repeated twice. The live judge agreed with the course labels on 12 examples, including L-09, where my own standard is stricter. To test the judge on my app, I would save representative replies and their sources, label them before judging, and include cases that leave out a step the resident needs to act.
+
+### Optional RAGAS exercise
+
+On 2026-12-02, I ran the three fixed examples with RAGAS 0.4.4 and
+`qwen3:4b-instruct` on WSL Ollama. With the supplied passages held fixed,
+faithfulness scored the grounded answer 1.00, the answer with one invented
+fee 0.50, and the wholly invented answer 0.00.
+
+The Week 10 judge compares an answer with a reference answer. RAGAS
+faithfulness checks whether the supplied passages support the answer’s
+claims. That lets me evaluate how the answer uses its evidence separately
+from whether the retriever found the right passages. These three fixed
+examples demonstrate the metric’s behavior on the lab cases.
+
+I saved the output in `artifacts/week10_ragas_wsl.txt`.
 
 ---
 
