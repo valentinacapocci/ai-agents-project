@@ -979,7 +979,7 @@ A direct injection would require changing what controls approval, such as giving
 
 While working on Week 10, I reran the Week 9 approval test with INV-001.png using qwen3-vl:4b on Windows. The app extracted the correct total of €1,498.54 and asked for approval because it exceeded the €1,000 limit. I entered reject, and the app blocked posting. Trace 4bdfa5540814 records the operator rejection.
 
-During Week 11, I ran my clean INV-006 photograph through the assembled app with qwen3-vl:4b on Windows Ollama. The checks passed, and code triage took the automatic-post path because the total was within the approval limit. The run finished with outcome ok. The two vision calls took 217.1 seconds combined. Trace 2b23139542d8 is in artifacts/traces.jsonl, and the console output is in artifacts/week09_photo_autopost_windows.txt.
+During Week 11, I ran my clean INV-006 photograph through the assembled app with qwen3-vl:4b on Windows Ollama. The checks passed, and code triage marked the invoice eligible for automatic posting because the total was within the approval limit. This demo recorded the decision in a trace. The run finished with outcome ok. The two vision calls took 217.1 seconds combined. Trace 2b23139542d8 is in artifacts/traces.jsonl, and the console output is in artifacts/week09_photo_autopost_windows.txt.
 
 ## Cost and latency
 
@@ -1010,7 +1010,7 @@ I measured `qwen3-vl:4b` on the supplied invoices and tested degradation variant
 - **Traces covered.** On 2026-11-28, I ran the free evaluation on 660 traces from my project. The lab rows contain 21 traces from Week 5, 16 from Week 8, and 10 from Week 9. The app row contains 70 traces from the assembled application. The all-traces row also includes earlier runs.
 - **Judge.** I used DeepEval 4.3.6 with local Ollama and `qwen3:4b-instruct`. I ran the supplied replay and the 12-case live evaluation on 2026-11-28. The successful live evaluation ran on native Windows with CPU inference.
 - **Threshold.** I used the starter's default of 0.50 and tested nine cutoffs from 0.15 to 0.85.
-- **Environment.** I ran the gates with pytest. I did not record its version. The full dependency install failed while building `scikit-network`, so I have no RAGAS result to report.
+- **Environment.** I ran the gates with pytest. I did not record its version. After initial setup issues, I completed the optional RAGAS exercise in WSL. The results are documented below.
 
 ## The free layer
 

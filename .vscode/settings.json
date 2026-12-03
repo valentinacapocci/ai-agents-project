@@ -1,0 +1,6 @@
+{
+    "python.analysis.extraPaths": [
+        "./labs/week12/starter",
+        "./labs/week11/starter"
+    ]
+}

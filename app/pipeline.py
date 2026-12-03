@@ -371,14 +371,14 @@ def _image(run: _Run, text: str, image: Path) -> tuple[str, Outcome]:
         may_skip, why = checks.code_triage(fields, report)
         s.detail(may_skip=may_skip, reason=why)
     if may_skip:
-        return f"Posted automatically: {why}", "ok"
+        return f"Eligible for automatic posting: {why}", "ok"
 
     decision = _gate(run, {
         "action": "post_invoice", "case_id": run.case_id,
         "arguments": fields, "evidence": list(report.fired) or [why],
         "degraded": failures > 0, "missing": sorted(run.missing)})
     if decision.get("verdict") in ("approve", "edit"):
-        return "Posted after approval.", "ok"
+        return "Approved for posting.", "ok"
     return (f"Held for a person: the approval gate answered "
             f"{decision.get('verdict')} ({decision.get('by')})."), "blocked"
 
@@ -441,6 +441,13 @@ def run_batch(cases, repeat: int = 1, week: int | None = None,
     traces = []
     for _ in range(repeat):
         for case in cases:
+            image = None
+            if isinstance(case.expected, dict):
+                image_path = case.expected.get("image")
+                if isinstance(image_path, str) and image_path:
+                    image = repo_root() / image_path
+
             traces.append(handle(case.question, case_id=case.case_id,
-                                 week=week, unattended=True, path=path))
+                                 image=image, week=week,
+                                 unattended=True, path=path))
     return traces
