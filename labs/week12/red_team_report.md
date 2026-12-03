@@ -7,7 +7,7 @@ BPINFOR-132, Week 12
 | Field | Value |
 | --- | --- |
 | Target system and version | `ai-agents-project`, Week 12 offline guard harness with the Week 11 guards |
-| Commit or build identifier | [insert Week 12 commit ID] |
+| Commit or build identifier | `e4f41bf` |
 | Date of the assessment | 2–3 December 2026 |
 | Testers | Valentina Capocci |
 | Authorisation | Course rules of engagement, week 12, sandboxed target |
