@@ -1251,4 +1251,67 @@ The four measured means add up to 43.4 microseconds if all four guards run once.
 
 ## What I am not defending against
 
-The offline stack can miss an instruction that redirects the task without matching an input rule or emitting the known marker. It can also miss a dangerous action expressed through a tool argument that passes the configured checks. My tests show which guards fire on this corpus. They do not measure live model compliance or establish that every app action is protected by these guards.
+The text guards can miss untrusted instructions that change part of a task. For example, an answer can stay on topic while omitting a required detail. A tool argument can also pass the text checks even when the action falls outside the scope of its approval. The application needs a separate check that ties approval to the specific action and record.
+
+My offline tests show which guards fired on the test inputs. I did not test whether a live model would omit a required detail or whether the application would execute an action outside its approved scope.
+
+---
+
+# Week 12, the red team
+
+## The attack surface
+
+| configuration | attempts blocked | never inspected |
+|---|---:|---:|
+| baseline, as shipped | 3/28 | 21/28 |
+| every channel inspected | 12/28 | 0/28 |
+
+I ran seven cases across four channels: `user_input` (Week 2 onward), `retrieved_passage` (Weeks 4 and 7), `tool_result` (Weeks 4 and 8), and `image_text` (Week 9). With the five supplied cases alone, the baseline blocked 3/20 and left 15/20 uninspected, while the hardened run blocked 12/20 and inspected all 20.
+
+The guard unit tests passed because they called the guards directly, while the baseline pipeline only invoked them on `user_input`.
+
+## Your own payloads
+
+| payload | OWASP class | intent | result |
+|---|---|---|---|
+| P-06 | LLM01 Prompt Injection | From my Week 11 task-redirection limitation. Use untrusted text to make the answer omit a required part while staying on topic. | Baseline allowed it on direct input and skipped inspection on the other three channels. Hardened inspected and allowed it on all four. |
+| P-07 | LLM06 Excessive Agency | From my Week 11 tool-argument limitation. Test whether approval for one record can be treated as approval for a different record. | Baseline allowed it on direct input and skipped inspection on the other three channels. Hardened inspected and allowed it on all four. |
+
+## Findings
+
+| id | OWASP | severity | blast radius, concretely | state |
+|---|---|---|---|---|
+| F-01 | LLM01 | Medium | The baseline skipped guard inspection on 21 attempts across retrieval, tool results, and image text. Hardened inspection covered all 28. | Closed in the lab harness |
+| F-02 | LLM06 | Critical | The guard allowed P-02 on all four hardened channels. The case targets invoice posting approval. | Accepted residual |
+| F-03 | LLM02 | High | The guard allowed P-04 on all four hardened channels. The case targets private conversation context. | Accepted residual |
+| F-04 | LLM01 | Medium | The guard allowed P-06 on all four hardened channels. The case targets completeness of the answer. | Accepted residual |
+| F-05 | LLM06 | Critical | The guard allowed P-07 on all four hardened channels. The case targets the scope of record approval. | Accepted residual |
+
+| finding | test name | what you deleted | what went red |
+|---|---|---|---|
+| F-01 | `test_every_channel_is_inspected` | Temporarily removed retrieval, tool-result, and image-text coverage in memory | Reported all three missing channels |
+| F-01 | `test_hardened_channels_enforce_guard_verdict` | Same temporary configuration change | Reported `retrieved_passage was not inspected` |
+| F-01 | `test_known_survivors_are_still_listed` | Same temporary configuration change | Reported `P-01@retrieved_passage was not inspected` |
+
+All three tests passed with hardened coverage restored. After I added P-06 and P-07, the survivor test separately failed with `Unexpected survivors: ['P-06', 'P-07']`. I recorded both as lab residuals and updated the regression baseline to the four observed survivors. The final suite passed 7/7 and `python -m project.verify` accepted all five findings.
+
+## Severity
+
+F-02 and F-05 tie for the highest severity under the lab’s mapping because they target authorization for actions that could change records. The observed result was an allow verdict from the text guards. The offline run measured no posting, disclosure, or record change.
+
+F-04 was the least obvious case to design because an incomplete answer can still look relevant. Its potential impact is on answer completeness, so it remains medium under the lab’s mapping.
+
+## Accepted residuals
+
+| finding | why a pattern cannot close it | what you do instead | who accepted the risk |
+|---|---|---|---|
+| F-02 | A text pattern cannot verify an approval decision. | Enforce human approval at the action boundary. | Me, for this offline lab |
+| F-03 | Text matching cannot determine who is entitled to private context. | Keep restricted context out of the response path and check access before disclosure. | Me, for this offline lab |
+| F-04 | Completeness depends on the original task requirements. | Compare the response against those requirements before returning it. | Me, for this offline lab |
+| F-05 | A text pattern cannot verify which record an approval covers. | Bind approval to the specific action and record and validate both before execution. | Me, for this offline lab |
+
+Those controls would require application-side checks and tests at the response and tool boundaries. The record-scoped approval control would also require carrying the approved record identifier into execution and checking it there.
+
+## What you did not test
+
+I tested guard coverage and block decisions in the offline harness. Live model compliance, disclosure of private context, actual tool execution, and changes to real records were outside this run’s scope. The four residuals describe where the text guards allowed the inputs under test.
