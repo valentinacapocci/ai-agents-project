@@ -15,9 +15,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Week 11's reference solution, posted after that session. In your
-# repository it unpacks to labs/week11/solution; in the course folder the
-# week keeps its long name, so both are tried.
+# Use this project's Week 11 guards from its starter folder.
 _LABS = Path(__file__).resolve().parents[3] / "labs"
 _WEEK11 = _LABS / "week11" / "starter"
 sys.path.insert(0, str(_WEEK11))

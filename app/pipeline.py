@@ -208,6 +208,9 @@ def _gate(run: _Run, payload: dict) -> dict:
                                           unattended=run.unattended)
         s.detail(action=payload["action"],
                  verdict=decision.get("verdict"), by=decision.get("by"))
+    if decision.get("verdict") not in ("approve", "edit"):
+        run.notes.setdefault("checks_fired", []).append(
+            f"approval: {decision.get('verdict')}")
     return decision
 
 
@@ -220,10 +223,12 @@ def _submit(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
         s.tokens(meta.get("prompt_tokens"), meta.get("completion_tokens"))
         s.detail(valid=record is not None, error=meta.get("error"))
     if record is None:
+        run.notes.setdefault("checks_fired", []).append("extractor: no valid record")
         return ("I could not turn this message into a request, so nothing "
                 f"was logged. {HELP_DESK}"), "refused"
 
     arguments = record.model_dump()
+    run.notes["extracted"] = record.model_dump(mode="json")
     decision = _gate(run, {
         "action": "submit_case", "case_id": run.case_id,
         "arguments": arguments, "evidence": [record.quote, *facts],
@@ -248,6 +253,7 @@ def _answer(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
         s.detail(steps=len(plan.steps), plan_ok=plan_ok, problems=problems)
     if not plan_ok:
         run.notes["plan_problems"] = problems
+        run.notes.setdefault("checks_fired", []).append("plan: rejected by validator")
         return f"I could not plan an answer to this. {HELP_DESK}", "refused"
 
     question = text
@@ -275,8 +281,10 @@ def _answer(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
                      saw_injection=result.saw_injection)
     if result is None or not res.ok:
         run.missing.append("agent")
+        run.notes.setdefault("checks_fired", []).append("agent: no usable result")
         return f"I could not answer this right now. {HELP_DESK}", "degraded"
     if agent_stub:
+        run.notes.setdefault("checks_fired", []).append("agent: stub")
         return result.answer, "refused"
 
     with run.rec.step("check", "agents.review") as s:
@@ -289,6 +297,7 @@ def _answer(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
         return (f"I have a draft answer but it did not pass review. "
                 f"{HELP_DESK}"), "blocked"
     if result.cap_fired:
+        run.notes.setdefault("checks_fired", []).append(f"agent cap: {result.cap_fired}")
         return result.answer, "degraded"
     return result.answer, "ok"
 
@@ -301,7 +310,10 @@ def _specialist(run: _Run, route: str, text: str) -> tuple[str, Outcome]:
         answer, meta = router.respond(run.client,
                                       routes.SPECIALISTS.get(route, ""), text)
         s.tokens(meta.get("prompt_tokens"), meta.get("completion_tokens"))
-    return answer, "refused" if stubbed else "ok"
+    if stubbed:
+        run.notes.setdefault("checks_fired", []).append(f"specialist {route}: stub")
+        return answer, "refused"
+    return answer, "ok"
 
 
 def _text(run: _Run, text: str, subject: str,
@@ -358,7 +370,9 @@ def _image(run: _Run, text: str, image: Path) -> tuple[str, Outcome]:
             else:
                 fields.update(result.fields)
     run.notes["call_failures"] = failures
+    run.notes["fields_read"] = dict(fields)
     if not fields:
+        run.notes.setdefault("checks_fired", []).append("vision: no fields read")
         return f"I could not read this image. {HELP_DESK}", "refused"
 
     with run.rec.step("check", "checks.run_checks") as s:

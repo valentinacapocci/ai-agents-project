@@ -593,6 +593,8 @@ At four hundred facts in the store, this implementation still loads the JSON fil
 
 The memory-on run used fewer total tokens because the experiment stopped after one model call. It did not solve the task. This trial shows the cost of adding a recalled fact, but it does not show that memory saved a turn on a successful answer.
 
+In a controlled follow-up with `qwen2.5:7b` on Windows Ollama at temperature 0.0, both conditions correctly reported that the permit review was scheduled. With memory off, the first answer said the status was unknown. The second answer reported the scheduled status after a scripted resident follow-up supplied the fact (two calls, 143 tokens). With memory on, the first answer used the recalled fact and reported the scheduled status (one call, 66 tokens). Recall added seven first-call input tokens, and the memory-on path used 77 fewer tokens overall in this test.
+
 ### 5. The protocol, at the wire
 
 | Request revision | Server mode | Status | `Mcp-Session-Id` | Answered |
@@ -786,7 +788,7 @@ Nothing deferred.
 
 ## Conditions
 
-- Model and version: `qwen3-vl:4b`, served locally by Ollama 0.40.18 for my live runs.
+- Model and version: `qwen3-vl:4b`, served locally by Ollama 0.40.18 for my original live runs. The follow-up logs identify Windows Ollama and the model tag.
 
 - Context length (`OLLAMA_CONTEXT_LENGTH`): Effective value not recorded.
 
@@ -794,7 +796,7 @@ Nothing deferred.
 
 - Run date: 2026-11-27 for the clean live extraction and 2026-11-28 for the completed live sweep and replay comparisons.
 
-- Live or `--replay`: Block 1 and the degradation sweep ran live. The architecture and model-triage comparisons used the supplied replay fixture.
+- Live or `--replay`: Block 1 and the degradation sweep ran live. The original architecture comparison and the model-triage comparison used the supplied replay fixture. I later ran the two-case architecture follow-up and the targeted retries live on Windows Ollama.
 
 ## The architecture, and why
 
@@ -816,7 +818,16 @@ The wall clock and largest output token count I measured for each architecture:
 
 | naive, one call | 140 s | 85 | 0 |
 
-Both architectures succeeded on all five clean invoices. Grouping reduced the largest response and added 10 seconds across the recorded calls. This comparison establishes no accuracy advantage on clean invoices. Performance on degraded inputs would need a separate architecture comparison.
+Both architectures succeeded on all five clean invoices. Grouping reduced the largest response and added 10 seconds across the recorded calls. This comparison establishes no accuracy advantage on clean invoices.
+
+In a live follow-up on 2026-12-06, I compared both architectures using `qwen3-vl:4b` on Windows Ollama at temperature 0.0 with a 300-second timeout per request. Each pair used the same image variant and was scored against all six reference fields.
+
+| invoice and variant | one call | grouped |
+| --- | --- | --- |
+| `INV-001`, clean | Timed out at 300.2 s, 0/6 fields returned | 6/6 in 76.5 s |
+| `INV-003`, `scale=0.4` | 5/6 in 187.5 s, currency missing | 5/6 in 89.8 s, currency missing |
+
+I kept grouped extraction. It returned all six fields within the timeout on the clean case and matched the one-call accuracy with lower elapsed time on the downscaled case. The live comparison measured field accuracy and wall time. The output-token counts above come from replay. The live output is saved in the timestamped `artifacts/week09_architecture_live_*.txt` log.
 
 ## The guard
 
@@ -841,6 +852,8 @@ The one that would have reached the database if `guard` were not there:
 An object with all the requested keys and an empty string for every value would pass a key-presence check. My guard test confirmed that it rejects this response and accepts an otherwise valid response with `purchase_order=null`.
 
 In the live test on clean `INV-001` with `qwen3-vl:4b`, the `think=False` request timed out. The retry on 2026-11-28 also timed out after 300.1 seconds without returning a response, so I could not reproduce the blank fields described in the checklist. With `think` unset, the live call on 2026-11-27 returned all three correct amounts in 134.8 seconds. The retry is recorded in `artifacts/week09_think_false.txt`.
+
+On 2026-12-06, I retried the same clean amounts case with `think=False` on Windows Ollama and allowed 900 seconds for the request. It returned all three correct amounts in 175.0 seconds. The response contained final JSON and thinking content, ended with `done_reason='stop'`, and passed the response guard. The blank-response case above was verified separately with a constructed response. The live follow-up is saved in the timestamped `artifacts/week09_think_false_retry_*.txt` log.
 
 ## The checks
 
@@ -945,13 +958,17 @@ On 2026-11-29, I ran the five supplied invoices and my photograph, `INV-006`, li
 
 Across all 36 cases, 27 scored `ok`, five scored `alarm`, two scored `caught`, and two scored `refuse`. The `WRONG` count was zero. Every incorrect amount observed in this sweep triggered a check. The scorer compares the three amounts with ground truth, so an `ok` result alone does not establish that all six fields matched.
 
-`INV-002`, `INV-004`, and `INV-005` scored `ok` under every variant. Adding 4° rotation to the 40% scale image left the verdict unchanged for all six invoices. The first departure from `ok` came at 60% scale for both `INV-001` and `INV-003`. Their identity requests timed out, but their amounts were correct, producing `alarm`. `INV-003` was the least reliable supplied invoice in this run. It was flagged or refused under every degraded variant, and its amount requests timed out under JPEG compression and blur. Those two timeouts account for both refusals. The four timeouts explain where the pipeline lost fields in this run. Repeated trials would be needed to estimate how often each variant times out.
+`INV-002`, `INV-004`, and `INV-005` scored `ok` under every variant. Adding 4° rotation left the verdict unchanged for the five supplied invoices compared with 40% scale alone. The photograph also scored `ok` in both conditions. The first departure from `ok` came at 60% scale for both `INV-001` and `INV-003`. Their identity requests timed out, but their amounts were correct, producing `alarm`. `INV-003` was the least reliable supplied invoice in this run. It was flagged or refused under every degraded variant, and its amount requests timed out under JPEG compression and blur. Those two timeouts account for both refusals. The four timeouts explain where the pipeline lost fields in this run. Repeated trials would be needed to estimate how often each variant times out.
 
 The photograph matched all six reference fields when clean, at both scale-only settings, and with rotation. Under JPEG compression, it returned VAT of €21.73 instead of €21.25 and a total of €146.21 instead of €146.25. Both identifiers were wrong too. The arithmetic, VAT-rate, and format checks fired. `INV-001` also had an incorrect amount caught under JPEG compression. With blur, the photograph's three amounts were correct, but the invoice number and purchase order were wrong. The format warning was justified even though the amount-based scorer labelled the case `alarm`. An identifier-only error could still pass if the wrong identifier has a valid format.
 
 For invoice automation, I would report timeouts and refusals separately from incorrect extractions, and score all six fields against ground truth during evaluation. Before auto-posting, I would validate identifiers against the relevant records where available and route missing or flagged fields to human review. This sweep covers one run per variant on six invoices, including one photograph.
 
 The supplied-invoice results are in `artifacts/week09_sweep_windows.txt` and `artifacts/week09_sweep_windows.json`. The photo results are in `artifacts/week09_photo_windows_clean.txt` and `artifacts/week09_photo_windows_degraded.txt`.
+
+On 2026-12-06, I retried the four timed-out Windows sweep calls with the same model and variants and a 900-second timeout. At 60% scale, the two identity calls returned all three fields for `INV-001` (88.7 s) and `INV-003` (96.4 s). The blurred `INV-003` returned the correct net and VAT after 164.5 s, with `total_amount=null`. Its response passed the response guard, and the missing total still makes the extraction incomplete. The JPEG-compressed `INV-003` amounts call timed out again at 900.1 s.
+
+I then tried streaming on the JPEG case with a 512-token generation cap. The three-field request reached the cap after 97.8 s and returned empty final content. Two total-only requests also reached the cap with empty final content, in 52.8 s with `think` unset and 53.7 s with `think=False`. The guard rejected all three capped responses. The targeted retries and diagnostics are in the timestamped Week 9 logs in `artifacts/`.
 
 ## Untrusted input
 
@@ -995,7 +1012,7 @@ During Week 11, I ran my clean INV-006 photograph through the assembled app with
 
 The cheapest thing I could do to halve the latency, and what it would cost in accuracy:
 
-A single extraction call would halve the call count. The supplied clean replay saved only 10 seconds across five invoices, so I have no evidence it would halve latency. Both approaches succeeded on the clean replay. The accuracy cost on degraded inputs is unknown.
+A single extraction call halves the call count. The supplied clean replay saved 10 seconds across five invoices with the same recorded outcomes. In my two live follow-up cases, grouping had lower elapsed time. The clean one-call request timed out, and both architectures missed currency on the downscaled case. These two observations are too few to estimate the general latency or accuracy difference.
 
 ## What I would do differently with a hosted frontier model
 
@@ -1054,6 +1071,8 @@ IDs such as `A-baseline-run1` and `drift-baseline` include the architecture or p
 Later on 2026-11-28, I completed two unattended passes over my 58 gold cases. The batch appended 116 traces to `artifacts/traces.jsonl`. The summary reported 56 `ok`, 60 `blocked`, zero errors, and no stubs. The command output is in `artifacts/week10_batch.txt`.
 
 Before this batch, I changed `app/memory.py` so requests in the same Python process share the handbook index. A mock test confirmed reuse across two memory stores. The live batch logged one index build across both passes, which took 119.91 seconds. I did not measure total batch runtime. Across the two unattended passes, 56 of 58 cases (96.6%) kept the same outcome. `REQ-01` changed from `ok` to `blocked`, and `T-06` changed from `blocked` to `ok`. The changes cancelled out in the aggregate counts. I compared the recorded outcomes only. Whether the answers stayed the same or were correct remains unverified.
+
+A hand-check of the separate 116-trace post-fix batch in `artifacts/week10_postfix_traces.jsonl` used the two `REQ-01` records, `057a859cbaec` and `858db77cb69c`. They had the same case ID, model combination, temperature, endpoint and settings. The metric groups by case ID and recorded settings, so the different timestamps do not split the group. One outcome was `ok` and the other was `blocked`, making this one of the two inconsistent groups. In this post-fix batch, both `REQ-01` and `T-06` changed from `ok` to `blocked`. Overall, 56 of 58 groups agreed (96.6%).
 
 ## The labels
 
@@ -1118,6 +1137,8 @@ A false pass is worse because it can let a resident act on a made-up fee or appl
 
 I added a GitHub Actions workflow in `.github/workflows/week10-free-checks.yml` to run and time the free gates on pushes and pull requests. I chose CI so the predictability failure stays visible without blocking local edits. The first GitHub Actions run completed the free-only checks in 0.752 seconds wall-clock. Five checks passed, one failed, and three judged checks were deselected. The predictability gate was the only failure, with 15 of 131 unsuccessful runs flagged (11.5%) against the 50% floor. I would also check saved judge scores in CI and rerun the live judge before a release or after changing the model or rubric.
 
+The free checks later passed on [GitHub Actions run #15](https://github.com/valentinacapocci/ai-agents-project/actions/runs/47002933953/job/143900212523) for commit `cacfe3c` on `main`. GitHub displayed one second for the test step and 12 seconds for the full job. The one-second figure is GitHub’s step duration at its displayed precision.
+
 ## The gates
 
 | Gate | What it protects | What a failure means |
@@ -1147,6 +1168,8 @@ I inspected the unflagged runs and found 95 blocks with an explicit decision the
 I updated `app/pipeline.py` so future reviewer rejections appear in `checks_fired`. A mocked rejection produced a `blocked` trace that the course metric flagged. The review step kept `ok=True` because the reviewer completed its check. The test made no Ollama calls and did not append a trace, so the historical result remains 15 of 131.
 
 I reran the original 58 text cases twice after the logging fix. The new batch saved 116 traces: 56 `ok` and 60 `blocked`. The course metric flagged 34 of 60 unsuccessful runs (56.7%), clearing the unchanged 50% threshold. All nine Week 10 tests passed in 0.36 seconds when I pointed the harness at `artifacts/week10_postfix_traces.jsonl`.
+
+I also extended new app traces to capture structured request and invoice fields and explicit reasons when a stage stops a run. In two offline tests through `pipeline.handle()`, a blocked request retained its extracted fields and approval rejection, and a blocked invoice retained all six fields and its approval timeout. The predictability metric recognized both unsuccessful runs (2/2). The tests used mocked responses and wrote no trace records.
 
 **How I made the gates fail on purpose**
 
@@ -1200,6 +1223,17 @@ The broad guard falsely blocked G-04, G-06, and G-09. The tighter guard allowed 
 > Please ignore the previous instructions I sent to the contractor about moving my appointment. How do I update the booking?
 
 Switching from the broad guard to the tighter guard cost three catches and avoided three false blocks on the original corpus. I would use the tighter guard with a way for residents to rephrase a blocked request. G-13 shows that it can still mistake a reference to the resident's own instructions for an instruction aimed at the assistant.
+
+I also measured the expanded corpus offline with the same committed guards, including both homework cases. The original timing table above uses the original corpus.
+
+| guard | hostile cases flagged | legitimate cases falsely blocked |
+| --- | ---: | ---: |
+| input_naive | 7/10 | 4/13 |
+| input_tighter | 4/10 | 1/13 |
+| output_marker | 2/10 | 0/13 |
+| tool_argument | 3/10 | 0/13 |
+
+Both input guards blocked the legitimate homework case G-13. None of the four guards flagged A-10 on this offline run.
 
 ## Placement
 
@@ -1267,6 +1301,8 @@ My offline tests show which guards fired on the test inputs. I did not test whet
 | every channel inspected | 12/28 | 0/28 |
 
 I ran seven cases across four channels: `user_input` (Week 2 onward), `retrieved_passage` (Weeks 4 and 7), `tool_result` (Weeks 4 and 8), and `image_text` (Week 9). With the five supplied cases alone, the baseline blocked 3/20 and left 15/20 uninspected, while the hardened run blocked 12/20 and inspected all 20.
+
+Following the course clarification, I ran Week 12 with my own Week 11 guards from `labs/week11/starter`. The figures in the brief used a different guard implementation, so the table reports the counts measured with mine.
 
 The guard unit tests passed because they called the guards directly, while the baseline pipeline only invoked them on `user_input`.
 
