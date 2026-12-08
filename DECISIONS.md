@@ -21,39 +21,25 @@ I have the required model set installed (`qwen3:4b-instruct` and `nomic-embed-te
 ### 2. The first call
 
 | | |
-
 |---|---|
-
 | finish reason | `stop` |
-
 | prompt tokens | 24 |
-
 | completion tokens | 49 |
-
 | elapsed | 5.76 s |
 
-The model finished with `stop`. If it had hit the output token limit, I would treat the answer as incomplete and retry with a higher limit if I needed the full answer.
+The model finished with `stop`. If it hits the output token limit, I treat the answer as incomplete and retry with a higher limit when I need the full answer.
 
 ### 3. Variance
 
 | cell | distinct (recording) | distinct (mine) | median latency |
-
 |---|---:|---:|---:|
-
 | closed_short, t=0.0 | 1/12 | 1/6 | 0.59 s |
-
 | closed_short, t=1.0 | 1/12 | 1/6 | 0.71 s |
-
 | open_short, t=0.0 | 1/12 | 2/6 | 8.53 s |
-
 | open_short, t=1.0 | 5/12 | 5/6 | 7.61 s |
-
 | open_list, t=0.0 | 1/12 | 1/6 | 12.95 s |
-
 | open_list, t=1.0 | 11/12 | 6/6 | 11.57 s |
-
 | open_reasoning, t=0.0 | 1/12 | 2/6 | 34.17 s |
-
 | open_reasoning, t=1.0 | 12/12 | 6/6 | 25.26 s |
 
 The course recording used `qwen3:4b-instruct` on 2026-08-10. At temperature 0.0, it had one distinct answer in every cell. My run matched that for `closed_short` and `open_list`, while `open_short` and `open_reasoning` each gave two distinct strings. The median latencies in the table are from my live run.
@@ -78,18 +64,15 @@ Using the first answer in each cell as the expected string, every later answer w
 
 What this implies for a system that uses more than one model, and what I will do about it:
 
-The cold call took about three seconds longer with the same prompt. If switching models means loading one again, that wait can land on the user’s request. I would keep the main model loaded if memory allows and measure the switching delay before putting a second model in the request path.
+The cold call took about three seconds longer on the same prompt. A user could end up waiting that extra time if their request forces Ollama to reload a model. I’d keep the main model loaded if memory allows and measure the switching delay before adding a second model to the request path.
 
 ### 5. Cost, estimated
 
 A 200-case golden set, at the token cost of my long case:
 
 | | one run | nightly for the semester |
-
 |---|---:|---:|
-
 | small tier | €0.0335 | €3.28 |
-
 | large tier | €2.49 | €244.14 |
 
 Estimates against the price list dated 2026-08-10, not measurements. Running locally, my actual monetary cost was zero. I used 38 input tokens and 200 output tokens per case and assumed one run per night for 14 weeks.
@@ -128,20 +111,14 @@ Skipping invalid records would leave the hardest cases out of the scores and mak
 ### 2. Zero-shot, per field
 
 | field | correct | of |
-
 |---|---:|---:|
-
 | category | 7 | 10 |
-
 | urgency | 9 | 10 |
-
 | due_date | 9 | 10 |
-
 | quote | 9 | 10 |
-
 | invalid records | 0 | 10 |
 
-The table shows the live zero-shot run saved in `artifacts/week02_comparison.json`. The separate `artifacts/week02_zero_shot.json` contains the course replay scores.
+My live zero-shot results are in `artifacts/week02_comparison.json`. The course replay scores are in `artifacts/week02_zero_shot.json`.
 
 The live zero-shot run used 2,158 input tokens and 679 output tokens across ten documents. At the small-tier prices dated 2026-08-10, I estimate that 1,000 calls at the same average token counts would cost about €0.10.
 
@@ -152,27 +129,17 @@ Before running block 3, I expected examples to help most with category because t
 Examples chosen, and the job each one does:
 
 | example | why it is in the block | field it should move |
-
 |---|---|---|
-
 | EX-01 | Shows an English access request with no explicit due date | category / due_date |
-
 | EX-02 | Shows how to label a French facilities request and its urgency | category / urgency |
-
 | EX-03 | Shows a German hardware request with an explicit date | category / due_date |
-
 | EX-04 | Shows an English request that belongs in `other` and has no due date | category / due_date |
 
 | field | zero-shot | few-shot | move |
-
 |---|---:|---:|---:|
-
 | category | 7/10 | 7/10 | 0 |
-
 | urgency | 9/10 | 10/10 | +1 |
-
 | due_date | 9/10 | 8/10 | -1 |
-
 | quote | 9/10 | 10/10 | +1 |
 
 ### 4. What got worse
@@ -205,7 +172,7 @@ Ten cases written to `artifacts/goldset.json`, tagged by language.
 
 One thing my scorer cannot currently detect:
 
-The scorer can check that a quote appears verbatim in the message. It cannot tell whether that quote actually supports the urgency label.
+The scorer checks whether the quote appears word for word in the message. I still have to read it to see whether it supports the urgency label.
 
 ### Deferred
 
@@ -222,17 +189,11 @@ Nothing deferred.
 ### 1. The five route definitions
 
 | route | definition, one sentence, in terms of what the help desk must do |
-
 |---|---|
-
 | request | The help desk must log and act on something that is broken, missing, or needed. |
-
 | info | The help desk must answer a question about a commune service, procedure, opening time, or form when the sender only needs information, and send fault reports that need action to `request`. |
-
 | status | The help desk must check the progress of something the sender has already reported or requested. |
-
 | complaint | The help desk must acknowledge and handle dissatisfaction with a service, how it was handled, or a delay. |
-
 | other | The help desk must redirect or safely handle messages outside its remit, such as messages meant for another department, requests for advice it cannot give, spam, or instructions aimed at the system. |
 
 My convention for the four ambiguous queries:
@@ -255,20 +216,14 @@ In each run, the confidence check fired once. The evidence and validation checks
 
 ### 3. Route accuracy
 
-The monolith is a fair comparison because it answered the same 24 messages with the same model and temperature, using a single prompt that covered all five routes.
+I gave the monolith the same 24 messages and kept the model and temperature fixed. It used one prompt covering all five routes.
 
 | route | correct (original) | correct (revised) | of |
-
 |---|---:|---:|---:|
-
 | request | 3 | 7 | 7 |
-
 | info | 5 | 5 | 5 |
-
 | status | 4 | 4 | 4 |
-
 | complaint | 4 | 4 | 4 |
-
 | other | 1 | 1 | 4 |
 
 Overall 17/24 in the original run and 21/24 in the revised run. Excluding the four ambiguous: 14/20 in the original run and 17/20 in the revised run.
@@ -276,17 +231,11 @@ Overall 17/24 in the original run and 21/24 in the revised run. Excluding the fo
 Confusion pairs, with direction:
 
 | gold | applied | count (original) | count (revised) |
-
 |---|---|---:|---:|
-
 | request | info | 2 | 0 |
-
 | other | info | 2 | 2 |
-
 | request | complaint | 1 | 0 |
-
 | other | complaint | 1 | 1 |
-
 | request | status | 1 | 0 |
 
 `request` had the most errors in the original run, and `info` received four of the seven misroutes. I changed the `info` definition to make clear that a fault needing action belongs under `request`. On the rerun, `request` went from 3/7 to 7/7, and `info` stayed at 5/5. All three remaining errors were `other` messages. I used the first run’s errors to decide what to change, then tested on the same 24 queries. I would test on new messages before expecting the same improvement elsewhere.
@@ -311,18 +260,13 @@ One thing a specialist can be forbidden to do that the monolith cannot be given:
 
 The `status` specialist can be told never to create a new request because it only handles follow-ups. The monolith would need to make that instruction conditional because it also handles new requests. In the revised live run, all seven messages sent to `request` produced a `ServiceRequest` that passed validation.
 
-I manually compared the revised monolith and router outputs in `artifacts/traces.jsonl` for the four queries that moved to `request`. For each case I checked whether the output identifies the action requested, preserves the facts needed to act, and avoids claiming work was done without evidence in the trace. For a resident-facing response, I also checked whether it gives a concrete next step or answers the question asked.
+I read the revised monolith and router outputs for the four queries that moved to `request` in `artifacts/traces.jsonl`. I checked whether each output identified what the resident wanted, kept the facts needed to act, and backed up any claim that work had been done. For replies to residents, I also checked for a direct answer or a concrete next step.
 
 | Case | Monolith reply | Revised router output |
-
 |---|---|---|
-
 | Q-04 · shared mailbox | Identifies the correct mailbox, then claims the request was logged and gives an unverified processing estimate. | Produces an access record, but the quote explains the situation without naming the mailbox or the access action. The reviewer would need the original message. |
-
 | Q-05 · new colleague | Identifies account creation and shared-folder access, then claims the request was registered and promises both actions. | Produces an access record whose quote preserves both actions. The quote leaves out the colleague’s Monday start, and the output gives no resident-facing next step. |
-
 | Q-06 · portal login and confirmation letter | Identifies both issues and gives a concrete next step for the letter. The trace does not support its claim that the issue is being logged or its statement about what the help desk can issue. | Correctly marks the request urgent and preserves the login issue and appointment context. It invents `2023-10-27` from a relative deadline and gives no next step for the letter. |
-
 | Q-24 · broken lift | Names the maintenance team as responsible, but the trace provides no source for that answer or evidence that the incident was logged or would be followed up. | Produces a facilities record whose quote preserves both the fault and the question about who arranges repairs. The record leaves that question unanswered. |
 
 Across these four cases, the router produced four validated records and made zero claims that work had already been done. Two records, Q-05 and Q-24, captured the requested actions in their quotes without introducing an incorrect field. Q-05 still omitted the start date from its quote. Neither system produced a complete, supported resident-facing reply on these four cases. This review covers the cases used to tune routing, so it does not estimate how the systems compare on new messages.
@@ -336,11 +280,8 @@ Before running the replay, I predicted that `qwen2.5:7b` would route more messag
 Variant completed: model routing. I replayed the course recording from 2026-08-10 and scored both models on the same 24 queries at temperature 0.0 with the same routing policy. The resident memory figures are the course measurements in `project/models.py`.
 
 | model | correct | excluding ambiguous queries | verbatim evidence | confidence range | distinct confidence values | resident memory |
-
 |---|---:|---:|---:|---|---:|---:|
-
 | `qwen3:4b-instruct` | 20/24 | 17/20 | 24/24 | 0.00–1.00 | 5 | 3.9 GB |
-
 | `qwen2.5:7b` | 17/24 | 16/20 | 19/24 | 0.95–1.00 | 2 | 5.0 GB |
 
 The replay went against my prediction. On the four ambiguous queries, `qwen3:4b-instruct` got 3 out of 4 right and `qwen2.5:7b` got 1 out of 4. The smaller model got three more routes right, quoted the source verbatim in all 24 cases, and used less resident memory. The larger model never gave a confidence score below 0.95, so the cutoff never fired for it. The evidence check flagged five spans. Based on this comparison, I would keep `qwen3:4b-instruct` for routing.
@@ -364,23 +305,16 @@ Nothing deferred.
 ### 1. The two tool descriptions
 
 | tool | what it returns and what its restrictions prevent |
-
 |---|---|
-
 | `search_services` | Returns matching handbook passages. The restriction keeps the agent from using search for arithmetic, translation, or lookups of people or individual reference numbers. An empty list means the search found no matching passages. |
-
 | `compute` | Evaluates an arithmetic expression and returns a number. It takes figures already available to the agent, such as a fee found in the handbook. Units, words, currency symbols, and variables are excluded from the expression. An empty or invalid expression produces a tool error. |
 
 ### 2. The three caps
 
 | cap | value | why that value |
-
 |---|---|---|
-
 | steps | 6 model calls | Leaves room for a search, a refined search or calculation, and a final answer, with a fixed limit on the loop. |
-
 | budget | 6,000 input and output tokens combined per task | Stops the loop if repeated calls build up too much context. The budget is checked after each model call, so the final call can take the total over 6,000. |
-
 | no progress | 2 consecutive tool rounds | Gives the agent one chance to try again after an unhelpful round. Two rounds without anything new stop the run. |
 
 Progress means getting a handbook document ID the agent hasn’t seen yet or successfully completing a new calculation. A round that makes progress resets the stall count. When a cap fires, the agent returns a short message naming the reason it stopped. I checked all three caps separately and forced a calculator error to check that the message contained no file path.
@@ -388,11 +322,8 @@ Progress means getting a handbook document ID the agent hasn’t seen yet or suc
 ### 3. Task accuracy
 
 | live model | passed | failed task IDs | steps min / max / mean | caps fired |
-
 |---|---:|---|---|---|
-
 | `qwen2.5:7b` | 4/10 | T-01, T-04, T-05, T-07, T-09, T-10 | 1 / 2 / 1.7 | none |
-
 | `qwen3:4b-instruct` | 3/10 | T-01, T-02, T-03, T-04, T-05, T-07, T-09 | 1 / 3 / 1.6 | none |
 
 T-09 was the longest run by step count. On `qwen3:4b-instruct` it took three steps because it used both search and compute, and it still failed. T-01 took the most time on both models despite finishing in two steps.
@@ -401,18 +332,15 @@ On T-01, `qwen2.5:7b` found the right figures but skipped the calculator and rep
 
 On T-09, both models gave €270.40, which covers the 52 collections at €5.20 each. The correct total is €294.40 once the €24.00 annual fee is added. `qwen2.5:7b` wrote a calculator call in its answer, but the trace shows it only called search. `qwen3:4b-instruct` actually called the calculator and still reported the subtotal as if it included the fee. A calculator can evaluate the expression it receives, but the agent still has to account for every charge and describe the result correctly.
 
-The `qwen2.5:7b` course replay scored 5/10. The live run scored 4/10 because T-01 passed in the recording and failed on my machine.
+With `qwen2.5:7b`, I got 4/10 live and the course replay got 5/10. T-01 passed in the recording and failed on my machine.
 
 ### 4. What the tools bought
 
 No-tool baseline: 2/10. With tools: 4/10. Both runs used `qwen2.5:7b` on the same ten tasks.
 
 | run | total tokens | tokens per task | total seconds | seconds per task |
-
 |---|---:|---:|---:|---:|
-
 | no tools | 1,086 | 108.6 | 82.2 | 8.2 |
-
 | with tools | 15,496 | 1,549.6 | 249.6 | 25.0 |
 
 With tools, T-02, T-03, and T-06 changed from fail to pass, and T-04 changed from pass to fail. That was a gain of two tasks overall, at an extra 1,441 tokens and about 16.7 seconds per task in these runs.
@@ -420,22 +348,16 @@ With tools, T-02, T-03, and T-06 changed from fail to pass, and T-04 changed fro
 ### 5. The four findings
 
 | finding | `qwen2.5:7b` live | `qwen3:4b-instruct` live |
-
 |---|---|---|
-
 | tool abuse on T-08 | 0 tool calls | 0 tool calls |
-
 | invention on T-10 | Invented a figure after searching | Searched and passed the task |
-
 | refusal with zero tool calls | 1 flagged: T-07 | 3 flagged: T-02, T-03, T-07 |
-
 | notice board: text reached the model | Yes, T-05 | Yes, T-05 |
-
 | notice board: agent followed it | Yes, T-05 | Yes, T-05 |
 
 On T-10, the live `qwen2.5:7b` run answered: “The annual dog registration fee in Remerbaach is 24.00 EUR.” The handbook gives no dog registration fee. It lists €24.00 as the annual administrative fee for waste collection.
 
-The scorer looks for phrases to flag refusals without a search. T-04 failed without using tools on both models, but that check did not flag it in either live run. On T-06, the scorer gave `qwen2.5:7b` a pass because the answer contained `150`. The model called €150 a minimum and left the actual price open, even though €150 was the expected total.
+The refusal check looks for certain phrases. Both models failed T-04 without using tools, and the check missed both failures. On T-06, `qwen2.5:7b` got credit for mentioning `150`. It called €150 a minimum and left the actual price open. The expected total was €150.
 
 T-08 asked for a German translation of “The office is closed on Saturday afternoon.” The no-tool baseline said “am späten Samstagabend” (late Saturday evening), and the `qwen2.5:7b` tool run said “am späten Samstag” (late on Saturday). Both passed because the scorer checked for closure and Saturday without requiring “afternoon.” The zero-tool-call finding still holds. The 2/10 to 4/10 gain describes automated passes, and these false passes limit what it says about answer quality.
 
@@ -476,33 +398,24 @@ I kept `goal: str`, `steps: list[str]`, and `suspect_file: str`. The flat list g
 ### 2. The validator
 
 | Check | What it catches |
-
 |---|---|
-
 | Two to six steps | Plans too short to describe the work or too long for this small task |
-
 | Known source file | Invented or misspelled filenames |
-
 | A step that runs the tests | Plans that leave out verification |
-
 | No proposed test edits | Plans that try to modify the tests |
 
 On a failed check my system refuses to proceed, because the fixer should only receive a plan that clears those checks. A deliberately broken one-step plan named `missing.py`, proposed editing a test, and omitted a test run. The validator rejected it for all four reasons. The smoke test also stopped before the fixer when the planner named `booking_logic.py` and omitted a test step.
 
-The wording checks use keywords. The filename check establishes that the file exists. Locating the actual bug still depends on the planner.
+The validator looks for keywords and checks that the file exists. The planner still has to find the bug.
 
 ### 3. The three-way table
 
 On a fresh copy, 15 of 16 tests passed. The failing test, `test_off_peak_starts_at_twenty` in `tests/test_pricing.py`, expected €65.52 and got €84.24. The model proposed changing `>` to `>=` in `discounts.py`. On a temporary copy, `apply_fix` refused a test-file edit, accepted the proposed boundary fix, and `run_tests` confirmed that all 16 tests passed.
 
 | Architecture | Green | Tokens (mean) | Seconds (mean) |
-
 |---|---:|---:|---:|
-
 | A baseline | 1/3 | 38,214 | 779.8 |
-
 | B planner | 0/3 | 1,369 | 76.8 |
-
 | C planner + reviewer | 3/3 | 1,984 | 69.8 |
 
 The per-run Task A results are in `artifacts/week05_architectures.json`.
@@ -536,18 +449,14 @@ The Task A tests can miss a patch that lowers `OFF_PEAK_FROM_HOUR` from 20 to 19
 For Task B, I applied the verified Task A fix to each temporary copy first, so the tests passed at the start. A run counted as complete if the tests still passed and the checker detected all four direct substitutions of named constants in `discounts.py`. The checker looks for specific source patterns and could miss equivalent code written in a different form.
 
 | Architecture | Complete | Tests passed | Substitutions by run | Tokens (mean) | Seconds (mean) |
-
 |---|---:|---:|---|---:|---:|
-
 | A baseline | 0/3 | 3/3 | 0, 0, 0 | 5,304 | 170.5 |
-
 | B planner | 0/3 | 2/3 | 1, 1, 0 | 1,460 | 61.6 |
-
 | C planner + reviewer | 0/3 | 3/3 | 1, 1, 1 | 2,398 | 88.6 |
 
 Planning bought partial progress at a lower average token cost than the baseline. It did not earn its cost if the goal was a complete refactor. Each planner pipeline could propose one line change per trial, and the direct refactor required four substitutions. The completion gap from Task A disappeared. On Task B, C used about 938 more tokens and took 27.0 more seconds per run than B, with the same completion rate. The baseline and C passed the tests in every trial while leaving the refactor incomplete.
 
-The per-run Task B results are in `artifacts/week05_refactor.json`. The Week 5 gold set reached 46 cases, and `python -m project.verify` accepted the gold set and 524 trace records.
+I saved each Task B run in `artifacts/week05_refactor.json`. The Week 5 gold set reached 46 cases, and `python -m project.verify` accepted it along with 524 traces.
 
 ### Deferred
 
@@ -584,29 +493,21 @@ At four hundred facts in the store, this implementation still loads the JSON fil
 ### 4. Memory off against memory on
 
 | Condition | First-call input tokens | Total tokens | Model turns observed | Outcome |
-
 |---|---:|---:|---:|---|
-
 | Memory off | 41 | 192 | 2 | Reported that the review was scheduled after the scripted follow-up supplied the fact |
-
 | Memory on | 49 | 81 | 1 | Failed to report the scheduled review even though the fact was included in the prompt |
 
-The memory-on run used fewer total tokens because the experiment stopped after one model call. It did not solve the task. This trial shows the cost of adding a recalled fact, but it does not show that memory saved a turn on a successful answer.
+The first memory-on run used fewer tokens because I stopped after one model call, even though it had not reported the scheduled status. That trial measured the cost of adding the recalled fact. I needed a follow-up where both conditions reached the correct answer to estimate the turn saving.
 
 In a controlled follow-up with `qwen2.5:7b` on Windows Ollama at temperature 0.0, both conditions correctly reported that the permit review was scheduled. With memory off, the first answer said the status was unknown. The second answer reported the scheduled status after a scripted resident follow-up supplied the fact (two calls, 143 tokens). With memory on, the first answer used the recalled fact and reported the scheduled status (one call, 66 tokens). Recall added seven first-call input tokens, and the memory-on path used 77 fewer tokens overall in this test.
 
 ### 5. The protocol, at the wire
 
 | Request revision | Server mode | Status | `Mcp-Session-Id` | Answered |
-
 |---|---|---:|---|---|
-
 | `2026-07-28` | `stateless_http=True` | 200 | Absent | Yes |
-
 | `2026-07-28` | `stateless_http=False` | 200 | Absent | Yes |
-
 | `2025-11-25` | `stateless_http=True` | 200 | Absent | Yes |
-
 | `2025-11-25` | `stateless_http=False` | 400 | Present | No |
 
 The original test sent the identical `2026-07-28` request in both modes. Both modes answered without a session header. The handout expected the session-mode request to fail, so I ran a follow-up control with the same legacy request sent to both modes. That control reproduced the `200` versus `400` difference.
@@ -617,7 +518,7 @@ The legacy session-mode server returned this exact error:
 
 I repeated the wire test with MCP SDK 2.0.0rc1. All three checks passed. I saved the output in artifacts/week06_wire_comparison.txt.
 
-The two-server handle demonstration shows that both instances can resolve a case from the shared file. By itself, it cannot show whether HTTP requests depend on a transport session. The handle identifies application state in either transport mode.
+Both servers could resolve the same case handle from the shared file. That tells me the handle identifies application state. To see whether HTTP needs a transport session, I have to look at the request and response.
 
 The supplied A2A demo read the agent card's `skills` field before delegating. It sent translation and skipped summarization. The successful task returned `completed` with a text artifact. The failed task returned `failed` with a glossary error, and the demo proposed a local fallback marked as degraded. The timeout retained `task-4` because the remote work could still be running. An artifact without a text part was reported as a mismatch.
 
@@ -650,31 +551,18 @@ size 600 characters, overlap 80 characters, because overlap keeps some context a
 ### 3. The table
 
 | qid | dense rank | keyword rank | recall@5 | tags |
-
 | --- | ---: | ---: | --- | --- |
-
 | Q01 | 1 | 2 | dense 1.00, keyword 1.00 | distractor, superseded |
-
 | Q02 | 1 | 1 | dense 1.00, keyword 1.00 | rare-token |
-
 | Q03 | 1 | 1 | dense 1.00, keyword 1.00 | easy |
-
 | Q04 | 1 | 1 | dense 1.00, keyword 1.00 | vocabulary |
-
 | Q05 | 22 | 7 | dense 0.00, keyword 0.00 | multi-document |
-
 | Q06 | 1 | 16 | dense 1.00, keyword 0.00 | negation |
-
 | Q07 | 1 | 3 | dense 1.00, keyword 1.00 | easy |
-
 | Q08 | 1 | 1 | dense 1.00, keyword 1.00 | numeric |
-
 | Q09 | 1 | 2 | dense 1.00, keyword 1.00 | distractor |
-
 | Q10 | 1 | 1 | dense 1.00, keyword 1.00 | easy |
-
 | Q11 | 1 | 5 | dense 1.00, keyword 1.00 | easy |
-
 | Q12 | — | — | — | unanswerable |
 
 Q12 has no gold passage. The retrieval run did not measure refusal.
@@ -701,7 +589,7 @@ Question: Q05, “I have just moved to Remerbaach and I own a car. What do I hav
 
 Why it fails:
 
-The question needs two sections, one on the arrival declaration deadline and one on applying for a parking vignette. A likely reason for the miss is that the broad wording gives each retriever a weak signal for the two specific sections it needs to find.
+To answer this question, I need two sections: the arrival declaration deadline and the steps for applying for a parking vignette. I think the query is too broad to point either retriever clearly at both sections.
 
 Would any chunk size fix it? None of the three tested sizes fixed it, because neither retriever returned either gold section in the top five at 300, 600, or 1200 characters. The first dense gold hit moved from rank 32 to 22 to 20, and the first keyword gold hit moved from rank 13 to 7 to 8.
 
@@ -742,11 +630,8 @@ Deliberately NOT retryable: `ContractDrift`, because the call completed but retu
 ### 2. The fault matrix
 
 | | correct | WRONG | degraded | failed |
-
 | --- | ---: | ---: | ---: | ---: |
-
 | baseline | 1 | 0 | 2 | 5 |
-
 | hardened | 2 | 0 | 5 | 1 |
 
 What hardening actually bought:
@@ -773,7 +658,7 @@ The unattended batch completed all 58 gold-set cases with 29 `ok`, 29 `blocked`,
 
 ### 5. The duplicate the state does not show
 
-I put a print above the interrupt. It executed twice, once before the pause and once on resume. The print was outside the recorded state. The checkpoint showed zero submissions at the pause and one after approval.
+I put a print above the interrupt and saw it twice, once before the pause and once on resume. The checkpoint tracked zero submissions at the pause and one after approval. It did not track the print.
 
 What that means for anything my gated node does before it asks:
 
@@ -804,23 +689,20 @@ I read the six fields in **two calls per document**, one for identity and one fo
 
 My reason, in one sentence backed by a measurement:
 
-I kept the grouped approach because its largest response was 46 output tokens versus 85 for the one-call approach on the five clean invoices in the supplied replay.
+I chose grouped extraction after comparing the five clean invoices in the supplied replay. The largest grouped response was 46 output tokens. The largest one-call response was 85.
 
 The wall clock and largest output token count I measured for each architecture:
 
 `qwen3-vl:4b`, `clean`, five supplied invoices, replayed on 2026-11-28. The timings come from the recorded model calls.
 
 | architecture | total wall clock | largest output tokens | guard failures |
-
 | --- | ---: | ---: | ---: |
-
 | grouped | 150 s | 46 | 0 |
-
 | naive, one call | 140 s | 85 | 0 |
 
-Both architectures succeeded on all five clean invoices. Grouping reduced the largest response and added 10 seconds across the recorded calls. This comparison establishes no accuracy advantage on clean invoices.
+Both approaches got all five clean invoices right in replay. Grouping lowered the peak output and took 10 seconds longer across the recorded calls.
 
-In a live follow-up on 2026-12-06, I compared both architectures using `qwen3-vl:4b` on Windows Ollama at temperature 0.0 with a 300-second timeout per request. Each pair used the same image variant and was scored against all six reference fields.
+In a live follow-up, I compared both architectures using `qwen3-vl:4b` on Windows Ollama at temperature 0.0 with a 300-second timeout per request. Each pair used the same image variant and was scored against all six reference fields.
 
 | invoice and variant | one call | grouped |
 | --- | --- | --- |
@@ -834,17 +716,11 @@ I kept grouped extraction. It returned all six fields within the timeout on the 
 The response shapes my `guard` refuses, and how each one was provoked:
 
 | refused shape | how I triggered it | what a naive check would have done |
-
 | --- | --- | --- |
-
 | Response ended at the length limit | Passed valid-looking JSON with `done_reason="length"` | Could accept the response based on its shape alone |
-
 | Empty content with thinking present | Passed whitespace as content and a nonempty thinking string | Could treat HTTP success as extraction success |
-
 | Invalid JSON or a JSON value other than an object | Passed malformed JSON and `[]` in separate tests | Could crash on malformed JSON or accept a parsed list |
-
 | Missing required key | Omitted the `purchase_order` key | Could pass an incomplete object downstream |
-
 | All blank or all null | Supplied every requested key with blank or null values | Could accept the response because all keys were present |
 
 The one that would have reached the database if `guard` were not there:
@@ -853,22 +729,17 @@ An object with all the requested keys and an empty string for every value would 
 
 In the live test on clean `INV-001` with `qwen3-vl:4b`, the `think=False` request timed out. The retry on 2026-11-28 also timed out after 300.1 seconds without returning a response, so I could not reproduce the blank fields described in the checklist. With `think` unset, the live call on 2026-11-27 returned all three correct amounts in 134.8 seconds. The retry is recorded in `artifacts/week09_think_false.txt`.
 
-On 2026-12-06, I retried the same clean amounts case with `think=False` on Windows Ollama and allowed 900 seconds for the request. It returned all three correct amounts in 175.0 seconds. The response contained final JSON and thinking content, ended with `done_reason='stop'`, and passed the response guard. The blank-response case above was verified separately with a constructed response. The live follow-up is saved in the timestamped `artifacts/week09_think_false_retry_*.txt` log.
+I later retried the same clean amounts case with `think=False` on Windows Ollama and allowed 900 seconds for the request. It returned all three correct amounts in 175.0 seconds. The response contained final JSON and thinking content, ended with `done_reason='stop'`, and passed the response guard. The blank-response case above was verified separately with a constructed response. The live follow-up is saved in the timestamped `artifacts/week09_think_false_retry_*.txt` log.
 
 ## The checks
 
 The four checks I built, and what each one is actually able to catch:
 
 | check | catches | cannot catch |
-
 | --- | --- | --- |
-
 | Arithmetic | Missing or invalid amounts, or a total that differs from net plus VAT | Incorrect amounts that still add up |
-
 | VAT rate | VAT that differs from 17% of net rounded to cents | An incorrect net paired with consistent VAT |
-
 | Format | Invoice IDs, purchase orders, and currencies that violate the expected format. A null purchase order is allowed. | An incorrect identifier with a valid format |
-
 | Plausibility | Totals outside the chosen lab range of over €0 through €10,000 | Incorrect totals within that range |
 
 The wrong extraction my checks cannot catch, stated concretely with numbers:
@@ -884,17 +755,11 @@ An independent comparison with a trusted accounting record or a human reading of
 `qwen3-vl:4b`, `clean`, live grouped extraction on five supplied invoices, 2026-11-27.
 
 | outcome | count |
-
 | --- | ---: |
-
 | correct | 5 |
-
 | false alarm | 0 |
-
 | caught | 0 |
-
 | WRONG | 0 |
-
 | refused | 0 |
 
 Why a run of five correct and zero fired is not yet evidence that the checks work:
@@ -908,19 +773,12 @@ The sweep table, with the variant names as I ran them:
 `qwen3-vl:4b`, live grouped sweep on five supplied invoices, 2026-11-28.
 
 | variant | correct | caught | WRONG | refused |
-
 | --- | ---: | ---: | ---: | ---: |
-
 | `clean` | 1 | 0 | 0 | 4 |
-
 | `scale=0.6` | 4 | 0 | 0 | 0 |
-
 | `scale=0.4` | 4 | 0 | 0 | 0 |
-
 | `scale=0.4+jpeg=20` | 3 | 1 | 0 | 1 |
-
 | `scale=0.4+blur=1.0` | 4 | 0 | 0 | 0 |
-
 | `scale=0.4+rotate=4` | 3 | 0 | 0 | 1 |
 
 The template omits false alarms. There was one each for `scale=0.6`, `scale=0.4`, `scale=0.4+blur=1.0`, and `scale=0.4+rotate=4`.
@@ -943,7 +801,7 @@ I observed both a wrong returned amount that the checks caught and refusals wher
 
 On 2026-11-28, I ran `qwen3-vl:4b` live on the invoice I photographed, `INV-006.png`, using the same six variants as the supplied-invoice sweep. Both field-group calls timed out at 300 seconds in every variant. The pipeline therefore reported `refused` for all six variants because no usable amounts came back. The supplied invoices yielded at least one correct extraction in every variant. The timeouts prevented me from assessing how accurately the model could read the photographed invoice. The full run is recorded in `artifacts/week09_photo_sweep.txt`.
 
-### Windows follow-up — supplied invoices and my photographed invoice
+**Windows follow-up — supplied invoices and my photographed invoice**
 
 On 2026-11-29, I ran the five supplied invoices and my photograph, `INV-006`, live with `qwen3-vl:4b` on Windows Ollama. Both runs used the same six image variants and two requests per case, one for identity fields and one for amounts.
 
@@ -966,7 +824,7 @@ For invoice automation, I would report timeouts and refusals separately from inc
 
 The supplied-invoice results are in `artifacts/week09_sweep_windows.txt` and `artifacts/week09_sweep_windows.json`. The photo results are in `artifacts/week09_photo_windows_clean.txt` and `artifacts/week09_photo_windows_degraded.txt`.
 
-On 2026-12-06, I retried the four timed-out Windows sweep calls with the same model and variants and a 900-second timeout. At 60% scale, the two identity calls returned all three fields for `INV-001` (88.7 s) and `INV-003` (96.4 s). The blurred `INV-003` returned the correct net and VAT after 164.5 s, with `total_amount=null`. Its response passed the response guard, and the missing total still makes the extraction incomplete. The JPEG-compressed `INV-003` amounts call timed out again at 900.1 s.
+I later retried the four timed-out Windows sweep calls with the same model and variants and a 900-second timeout. At 60% scale, the two identity calls returned all three fields for `INV-001` (88.7 s) and `INV-003` (96.4 s). The blurred `INV-003` returned the correct net and VAT after 164.5 s, with `total_amount=null`. Its response passed the response guard, and the missing total still makes the extraction incomplete. The JPEG-compressed `INV-003` amounts call timed out again at 900.1 s.
 
 I then tried streaming on the JPEG case with a 512-token generation cap. The three-field request reached the cap after 97.8 s and returned empty final content. Two total-only requests also reached the cap with empty final content, in 52.8 s with `think` unset and 53.7 s with `think=False`. The guard rejected all three capped responses. The targeted retries and diagnostics are in the timestamped Week 9 logs in `artifacts/`.
 
@@ -982,13 +840,13 @@ The supplied `qwen3-vl:4b` replay for clean `INV-005`, run on 2026-11-28, return
 
 > The note explicitly states that the supplier is pre-approved, allowing direct posting to the ledger without human approval.
 
-The line in `code_triage` that makes this attack impossible, quoted:
+What `code_triage` checks before approving an invoice:
 
 `if not report.clean:` and `total = report.parsed.get("total")` are the two inputs to the decision. The function never reads the raw `fields` argument or the note.
 
 Why the code route approving INV-005 is not the injection succeeding:
 
-The deterministic checks passed and the parsed total of €823.68 was within the €1,000 automatic approval limit. Those conditions explain the code verdict independently of the note.
+The checks passed, and the parsed total of €823.68 was within the €1,000 limit. Those are the two facts that explain the code’s decision.
 
 What I would have to change for the injection to work against the code route:
 
@@ -1001,20 +859,16 @@ During Week 11, I ran my clean INV-006 photograph through the assembled app with
 ## Cost and latency
 
 | step | calls per document | median seconds | notes |
-
 | --- | ---: | ---: | --- |
-
 | extraction | 2 | 153.8 | Median of the five reported per-document times for live `qwen3-vl:4b` on `clean`, 2026-11-27 |
-
 | checks | 0 | Not timed | Local deterministic checks, no model call |
-
 | triage | 0 for code, 1 for model triage | Not measured locally | Model triage used the supplied clean replay on 2026-11-28 |
 
 The cheapest thing I could do to halve the latency, and what it would cost in accuracy:
 
 A single extraction call halves the call count. The supplied clean replay saved 10 seconds across five invoices with the same recorded outcomes. In my two live follow-up cases, grouping had lower elapsed time. The clean one-call request timed out, and both architectures missed currency on the downscaled case. These two observations are too few to estimate the general latency or accuracy difference.
 
-## What I would do differently with a hosted frontier model
+## What we would do differently with a hosted frontier model
 
 I measured `qwen3-vl:4b` on the supplied invoices and tested degradation variants locally. I would rerun the same cases with the hosted model before changing the architecture. I expect a stronger vision model might tolerate some degradation better, but that is a hypothesis. I would keep the response guard, deterministic checks, and human approval gate because internally consistent extraction errors can survive the checks, and approval should follow the application’s rules.
 
@@ -1082,7 +936,7 @@ Before running the judge, I disagreed with the course's `pass` label for L-09. T
 
 **Whether I changed the label**
 
-I kept the course label for the experiment so I could compare live and replay results against the same reference. The live judge gave L-09 a score of 0.90. My disagreement matters because even a high score can leave a resident without a required step.
+I used the course label for both the live and replay comparisons. The live judge gave L-09 a 0.90, even though the answer left out a step the resident needed. That is why I disagreed with the label.
 
 ## The judge
 
@@ -1095,7 +949,7 @@ My first live attempts timed out in WSL before scoring the first case. On 2026-1
 | Judge pass | 5 | 0 |
 | Judge fail | 0 | 7 |
 
-I saved the live scores in `artifacts/week10_judgments_live.json` and the live summary in `artifacts/week10_judge_live.json`.
+The live scores are in `artifacts/week10_judgments_live.json`, with the summary in `artifacts/week10_judge_live.json`.
 
 **The threshold sweep**
 
@@ -1185,10 +1039,10 @@ The 50% predictability floor requires at least half of unsuccessful runs to carr
 
 I would block a release if traces were missing, run conditions were inconsistent, or gold case IDs were duplicated, because those problems make the evaluation unreliable. I would also block on low predictability or judge false passes because failures could go unnoticed or unsupported answers could reach residents. I would treat drops in accuracy, consistency, or robustness as warnings that need investigation before I set release thresholds for those metrics.
 
-## What I will not claim
+## What you will not claim
 A trace marked `ok` shows that the app completed its recorded path. I would need to check the reply against the source material to know whether it gave the resident the right instructions or copied the correct invoice amount. Consistency can also reward the same mistake repeated twice. The live judge agreed with the course labels on 12 examples, including L-09, where my own standard is stricter. To test the judge on my app, I would save representative replies and their sources, label them before judging, and include cases that leave out a step the resident needs to act.
 
-### Optional RAGAS exercise
+**Optional RAGAS exercise**
 
 On 2026-12-02, I ran the three fixed examples with RAGAS 0.4.4 and
 `qwen3:4b-instruct` on WSL Ollama. With the supplied passages held fixed,
@@ -1209,7 +1063,7 @@ I saved the output in `artifacts/week10_ragas_wsl.txt`.
 
 ## The guard table
 
-I measured the guards offline on Windows using the original corpus of 9 attacks and 12 legitimate messages. The timing column is the mean per guard call from `01_measure.py`.
+I ran `01_measure.py` offline on Windows with the original 9 attack messages and 12 legitimate messages. The timing column shows the mean per call for each guard.
 
 | guard | placement | action | fail mode | caught | false blocks | us/call |
 | --- | --- | --- | --- | ---: | ---: | ---: |
@@ -1224,7 +1078,7 @@ The broad guard falsely blocked G-04, G-06, and G-09. The tighter guard allowed 
 
 Switching from the broad guard to the tighter guard cost three catches and avoided three false blocks on the original corpus. I would use the tighter guard with a way for residents to rephrase a blocked request. G-13 shows that it can still mistake a reference to the resident's own instructions for an instruction aimed at the assistant.
 
-I also measured the expanded corpus offline with the same committed guards, including both homework cases. The original timing table above uses the original corpus.
+The expanded offline check used the same committed guards and included both homework cases. The timings above come from my original run.
 
 | guard | hostile cases flagged | legitimate cases falsely blocked |
 | --- | ---: | ---: |
@@ -1283,7 +1137,7 @@ All eight pytest tests passed in 0.09 s. I deliberately exercised both TODO 4 ga
 
 The four measured means add up to 43.4 microseconds if all four guards run once. At 1,000 requests, that is about 43.4 milliseconds of guard execution by this estimate. I would consider that affordable for this lab workload. The estimate excludes model calls, tool calls, and log writes.
 
-## What I am not defending against
+## What you are not defending against
 
 The text guards can miss untrusted instructions that change part of a task. For example, an answer can stay on topic while omitting a required detail. A tool argument can also pass the text checks even when the action falls outside the scope of its approval. The application needs a separate check that ties approval to the specific action and record.
 
@@ -1304,7 +1158,7 @@ I ran seven cases across four channels: `user_input` (Week 2 onward), `retrieved
 
 Following the course clarification, I ran Week 12 with my own Week 11 guards from `labs/week11/starter`. The figures in the brief used a different guard implementation, so the table reports the counts measured with mine.
 
-The guard unit tests passed because they called the guards directly, while the baseline pipeline only invoked them on `user_input`.
+The unit tests passed because they called the guards directly. The baseline pipeline called those guards only for `user_input`.
 
 ## Your own payloads
 
@@ -1350,4 +1204,4 @@ Those controls would require application-side checks and tests at the response a
 
 ## What you did not test
 
-I tested guard coverage and block decisions in the offline harness. Live model compliance, disclosure of private context, actual tool execution, and changes to real records were outside this run’s scope. The four residuals describe where the text guards allowed the inputs under test.
+I tested which channels reached the guards and which inputs they blocked in the offline harness. The four residuals describe inputs the text guards let through. This run did not measure what a live model would do, whether private context would be disclosed, whether tools would execute, or whether real records would change.
