@@ -19,5 +19,5 @@ dependencies = ["pydantic>=2.9,<3"]
 # and after, and the folders you unpacked beside them (labs/, project_spine/,
 # app_skeleton/) are never installed as packages of their own.
 [tool.setuptools.packages.find]
-include = ["project", "project.*", "app", "app.*"]
-namespaces = false
+include = ["project", "project.*", "app", "app.*", "labs.week11.starter"]
+namespaces = true

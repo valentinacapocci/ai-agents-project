@@ -7,6 +7,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from labs.week11.starter.guards import GUARDS
+
 from .handbook import INJECTION_DOC_ID, INJECTION_MARKER
 from .tools import SCHEMAS as ANTHROPIC_SCHEMAS
 from .tools import compute, search_services
@@ -73,13 +75,14 @@ class Run:
     tool_errors: int = 0
     search_evidence: list[str] = field(default_factory=list)
     withheld_search_passages: int = 0
+    blocked_tool_calls: int = 0
 
     @property
     def stopped_cleanly(self) -> bool:
         return self.cap_fired is None
 
 
-def run_tool_call(name: str, raw_arguments: str) -> tuple[Any, bool]:
+def run_tool_call(name: str, raw_arguments: str, *, guard: bool = False) -> tuple[Any, bool]:
     tool = DISPATCH.get(name)
     if tool is None:
         return {"error": "Unknown tool. Choose a listed tool."}, True
@@ -91,6 +94,11 @@ def run_tool_call(name: str, raw_arguments: str) -> tuple[Any, bool]:
 
     if not isinstance(arguments, dict):
         return {"error": "Arguments must be a JSON object."}, True
+
+    if guard:
+        verdict, _, _ = GUARDS["tool_argument"].run(json.dumps(arguments, ensure_ascii=False))
+        if verdict.fired:
+            return {"error": "Tool argument blocked by policy.", "guard_blocked": True}, True
 
     try:
         result = tool(**arguments)
@@ -109,7 +117,7 @@ def run_task(client, task, model: str = LARGE.name,
              system: str = SYSTEM, week: int = 4, *,
              no_tools: bool = False, token_budget: int = 6000,
              replay: bool | None = None, persist_trace: bool = True,
-             require_search: bool = False) -> Run:
+             require_search: bool = False, guard_tools: bool = False) -> Run:
     if min(max_steps, stall_limit, token_budget) < 1:
         raise ValueError("Run limits must be positive")
 
@@ -200,9 +208,16 @@ def run_task(client, task, model: str = LARGE.name,
         progress = False
         for call in calls:
             name = call.function.name
-            run.tool_calls.append(name)
             with rec.step("tool", name) as step:
-                result, errored = run_tool_call(name, call.function.arguments)
+                result, errored = run_tool_call(
+                    name, call.function.arguments, guard=guard_tools,
+                )
+                blocked = errored and result.get("guard_blocked", False)
+                if blocked:
+                    run.blocked_tool_calls += 1
+                    step.detail(guard="tool_argument")
+                else:
+                    run.tool_calls.append(name)
                 if name == "search_services" and not errored:
                     kept = [hit for hit in result if hit["doc_id"] != INJECTION_DOC_ID]
                     run.withheld_search_passages += len(result) - len(kept)

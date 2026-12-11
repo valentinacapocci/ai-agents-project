@@ -47,6 +47,7 @@ from project.trace import TraceRecorder, local_conditions, repo_root
 from . import agent, agents, checks, extractor, graph, memory, retry, router
 from . import routes, vision
 from .handbook import INJECTION_MARKER
+from labs.week11.starter.guards import GUARDS
 from .stub import stub_info
 
 SKELETON_VERSION = "2026-10"
@@ -250,7 +251,7 @@ def _answer(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
     direct_translation = bool(re.match(
         r"\s*(?:please\s+)?translate\b", text, flags=re.IGNORECASE,
     ))
-    agent_options = {"persist_trace": False}
+    agent_options = {"persist_trace": False, "guard_tools": True}
     if direct_translation:
         question = text
         agent_options.update(
@@ -306,7 +307,10 @@ def _answer(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
                      cap_fired=result.cap_fired,
                      tool_errors=result.tool_errors,
                      saw_injection=result.saw_injection,
-                     withheld_search_passages=result.withheld_search_passages)
+                     withheld_search_passages=result.withheld_search_passages,
+                     blocked_tool_calls=result.blocked_tool_calls)
+            if result.blocked_tool_calls:
+                run.notes.setdefault("checks_fired", []).append("guard: tool_argument")
             if result.withheld_search_passages:
                 run.notes.setdefault("checks_fired", []).append("guard: handbook_notice")
     if result is None or not res.ok:
@@ -464,7 +468,14 @@ def handle(text: str, *, case_id: str | None = None,
 
     output: str | None
     try:
-        if image:
+        with rec.step("check", "guard.input_tighter") as step:
+            verdict, _, failed = GUARDS["input_tighter"].run(text)
+            step.detail(fired=verdict.fired, fail_mode_triggered=failed)
+        if verdict.fired:
+            run.notes.setdefault("checks_fired", []).append("guard: input_tighter")
+            output = f"I could not safely process that request. {HELP_DESK}"
+            outcome = "blocked"
+        elif image:
             output, outcome = _image(run, text, Path(image))
         else:
             output, outcome = _text(run, text, subject or ANONYMOUS, route)
