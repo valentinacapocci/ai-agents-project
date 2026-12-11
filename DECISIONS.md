@@ -1301,6 +1301,18 @@ The [submission traces](artifacts/full_batch_submission_20261211_165729.jsonl) r
 
 This live evidence shows two points where the app enforces prompt-injection defenses. F-01's four-channel regression test applies to the offline harness, as described in the [red-team report](labs/week12/red_team_report.md). This batch recorded zero known marker leaks and no output-marker or tool-argument blocks. The separate offline output check exercised the marker-blocking branch directly. The live results leave the accepted residual findings open.
 
+### Guard coverage by app stage
+
+| Stage | What the submission traces establish | Coverage and limitations |
+| --- | --- | --- |
+| User input | 128 input-check records. Both Q-22 runs fired and were blocked before routing. | A negative verdict only means this input did not match the implemented rule. |
+| Search results returned by the tool | Eight planted passages withheld across eight runs: both repeats of REQ-09, Q-07, T-05, and W5-bugfix. Four runs delivered a reply and four ended blocked. | The filter matches the known handbook notice. T-05 shows that the app can still answer the opening-hours question after the notice is removed. |
+| Tool arguments | 66 agent-step summaries contain the guard counter, with zero recorded tool-argument blocks. | A new [offline boundary test](tests/test_guard_boundaries.py) substitutes synthetic allow and block decisions, then verifies that only an allowed call reaches the tool. This checks enforcement after the verdict. |
+| Final output | Zero known marker leaks. No final-output guard blocks were recorded in the batch. | The same offline test file feeds clean and marked synthetic replies through the app and checks that the marked reply is withheld before delivery. This is separate evidence that the branch works. |
+| Memory retrieval and invoice text | The batch records 114 memory searches and 24 grouped vision calls. | These are operation counts. The live traces do not record a guard verdict per recalled passage or vision result. The Week 12 channel harness tests channel inspection separately. |
+
+These counts come from the [saved submission traces](artifacts/full_batch_submission_20261211_165729.jsonl). Run `python -m pytest -q tests/test_guard_boundaries.py` to reproduce the offline boundary checks. The tests use no model calls.
+
 ### Submission batch
 
 On 11 December 2026, I ran all 64 gold cases twice in unattended mode using local Ollama. This batch used commit `0de7963`. The traces record temperature 0.0 and the model labels `qwen2.5:7b+qwen3:4b-instruct`, `qwen3:4b-instruct`, `qwen3-vl:4b`, or `none` for runs without a model. The 128 runs ended with 62 `ok`, 62 `blocked`, and 4 `degraded` outcomes. All 66 runs that ended without `ok` recorded a check. The status fallback handled both runs of Q-12 and T-07, explaining that the app could not look up the report and giving the help desk number.
