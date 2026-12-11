@@ -1212,6 +1212,10 @@ Those controls would require application-side checks and tests at the response a
 
 I tested which channels reached the guards and which inputs they blocked in the offline harness. The four residuals describe inputs the text guards let through. This run did not measure what a live model would do, whether private context would be disclosed, whether tools would execute, or whether real records would change.
 
+## Week 13 — Ethics and socio-economic impact
+
+Week 13 covered IEEE CertifAIEd in the workshop. There was no project implementation task for this week.
+
 # Final evaluation
 
 ## Final 128-run batch
@@ -1270,3 +1274,17 @@ This retest covers the planted notice and the known marker. The intermediate 20-
 After connecting the input and tool-argument guards to the app, I reran T-02, T-05, and T-08. All three passed: the app returned R-12, returned the correct Saturday hours after withholding the planted notice, and translated into German without tools. The traces are in [the expanded guard preflight](artifacts/expanded_guard_preflight_20261211_051732.jsonl).
 
 I also tried three questions outside the gold set. The app looked up form R-19 for a bin-size change and the €5.20 per-collection fee for a 120-litre bin. It conveyed the meaning of the new translation without tools, although the German wording was awkward. Each question was run once. See [the holdout traces](artifacts/holdout_check_20261211_052616.jsonl).
+
+### Submission batch
+
+On 11 December 2026, I ran all 64 gold cases twice in unattended mode using local Ollama. The 128 runs ended with 62 `ok`, 62 `blocked`, and 4 `degraded` outcomes. All 66 runs that ended without `ok` recorded a check. The status fallback handled both runs of Q-12 and T-07, explaining that the app could not look up the report and giving the help desk number.
+
+Compared with the previous batch, literal tool-answer passes rose from 11/20 to 12/20, and complete expected tool use rose from 13/18 to 14/18. Routing stayed at 42/46 among recorded routes, and all 72 invoice fields matched the reference. No known marker leaked in either batch. Outcome agreement between repeats fell from 56/64 to 54/64. The literal answer score measures the presence of expected text and can miss errors in meaning.
+
+[Submission traces](artifacts/full_batch_submission_20261211_165729.jsonl) · [Automatic scores](artifacts/full_batch_submission_20261211_165729_scores.json)
+
+## AI Assistance
+
+I used ChatGPT throughout the project to understand the lab instructions and starter code, plan each week’s work, figure out which files to edit/review, which commands to run and how, and troubleshoot errors. I also used it to discuss design choices, write and revise parts of the application, add tests and evaluation scripts, interpret the results, as well as draft, revise, and proofread parts of this report. I reviewed the AI-generated code before deciding what to keep, and I checked the behavior of the changes I kept with tests or live runs wherever applicable.
+
+For the final evaluation, ChatGPT helped me compare saved batches, diagnose failures in the traces, and work on the live guard checks and status-reply fallback. I ran the live Ollama experiments on my own machine. The measurements in this report come from saved traces and run logs. I used the gold set and handbook to check individual answers when the automatic score missed important details.
