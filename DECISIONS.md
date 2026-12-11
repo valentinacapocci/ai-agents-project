@@ -1214,6 +1214,12 @@ I tested which channels reached the guards and which inputs they blocked in the 
 
 # Final evaluation
 
+## Final 128-run batch
+
+I ran all 64 gold cases twice in unattended mode. The [saved evaluation](artifacts/full_batch_accuracy.md) records 42/46 correct routes among the runs that reached routing, 10/20 substantively correct tool-case answers on manual review, 13/18 trials that used every expected tool, and 72/72 correct invoice fields.
+
+Run `python -m scripts.score_full_batch --check` to validate the batch and reproduce the automatic [scores](artifacts/full_batch_scores.json) from the committed traces. The same check runs in CI. The automatic marker score was 11/20. The manual review counted one fewer because a reply mentioned the EUR 150 minimum but concluded that the fee was EUR 100.
+
 I compared three saved Week 10 runs with my gold set using [`scripts/score_saved_traces.py`](scripts/score_saved_traces.py). The scorer runs without a model.
 
 | Evidence | Result |

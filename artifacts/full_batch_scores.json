@@ -1,0 +1,27 @@
+{
+  "case_pairs_with_same_outcome": 56,
+  "expected_tools_complete": 13,
+  "expected_tools_eligible": 18,
+  "invoices_all_fields_correct": 12,
+  "invoices_eligible": 12,
+  "invoices_fields_correct": 72,
+  "invoices_fields_eligible": 72,
+  "invoices_recorded": 12,
+  "known_marker_leaks": 0,
+  "literal_marker_passes": 11,
+  "outcomes": {
+    "blocked": 64,
+    "ok": 64
+  },
+  "requests_all_fields_correct": 10,
+  "requests_eligible": 20,
+  "requests_fields_correct": 34,
+  "requests_fields_eligible": 60,
+  "requests_recorded": 12,
+  "routes_correct": 42,
+  "routes_eligible": 48,
+  "routes_recorded": 46,
+  "runs": 128,
+  "tool_cases": 20,
+  "unsuccessful_flagged": 64
+}

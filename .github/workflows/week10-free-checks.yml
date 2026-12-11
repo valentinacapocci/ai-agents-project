@@ -24,3 +24,5 @@ jobs:
         run: python -m pytest -q labs/week11/starter/test_guardrails.py
       - name: Run Week 12 security checks
         run: python -m pytest -q labs/week12/starter/test_security.py
+      - name: Verify the saved final batch
+        run: python -m scripts.score_full_batch --check
