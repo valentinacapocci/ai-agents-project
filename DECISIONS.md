@@ -1317,6 +1317,10 @@ An [AI-assisted content review](artifacts/submission_tool_reply_review.md) check
 
 In `a88f6a3510f6` (INV-006), the two vision calls returned all six reference fields. The arithmetic and format checks raised no flags. Code triage allowed the EUR 146.25 invoice to skip human approval and the trace ended `ok`. In `15db37e0d6b8` (INV-001), the fields also matched, but the EUR 1,498.54 amount required approval. The unattended gate returned `timeout` and the run ended `blocked` before posting. The [Week 9 Windows photo sweep](artifacts/week09_sweep_windows.json) gives a separate input-quality failure: on the compressed INV-006 photograph, wrong VAT and total values triggered arithmetic and VAT-rate checks. Together these cases show the extraction, validation, and approval decisions on recorded runs.
 
+### Offline regression for invoice approval
+
+The [invoice approval test](tests/test_invoice_approval.py) supplies synthetic field readings to the app and runs its real validation, triage, and unattended approval logic. A clean EUR 146.25 invoice is eligible for automatic posting. A EUR 1,498.54 invoice and an invoice with inconsistent amounts both reach the approval gate, record a timeout, and end blocked. This tests the application's decision boundary without calling a model or writing to a ledger. It supplements the live traces and does not close the accepted residual findings.
+
 ### Two-judge check on saved fee replies
 
 I ran `qwen3:4b-instruct` and `llama3.1:8b` through local Ollama using the same Week 10 rubric and a pass threshold of 0.50. I checked both judges against the same 12 course-labelled examples, then gave them the six saved replies from T-01, T-06, and T-09 in the submission batch.
