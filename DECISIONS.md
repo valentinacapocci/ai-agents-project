@@ -8,6 +8,9 @@ The helpdesk app routes each request before choosing what to do. Information que
 | Read invoice identity and amounts in two groups | Extract all six fields in one call | The five-invoice live benchmark returned 30/30 correct fields in 296.4 seconds with grouping, compared with 24/30 in 1,345.4 seconds with one call, including a failed call. Grouping cost two calls per image and used more input tokens on each of the four invoices where both methods completed. |
 | Use the tighter input guard | Use the broad keyword guard | On the original 9 hostile and 12 legitimate messages, the tighter guard reduced false blocks from 3/12 to 0/12. It caught 4/9 hostile cases compared with 7/9 for the broad guard, and it still falsely blocked the additional legitimate homework case. |
 | Give the help desk number when the status specialist returns an unusable reply | Pass the specialist reply through unchanged | The T-07 check returned a useful next step and logged `degraded`. In the submission batch this fallback fired four times, on both repeats of Q-12 and T-07. The reply helps the resident escalate and leaves the underlying report status unknown. |
+| Pass a validated plan to the tool agent and review its draft against retrieved evidence | Use a free-form tool loop or a planner without review | In the [Week 5 Task A experiment](artifacts/week05_architectures.json), the full setup passed 3/3 coding trials, compared with 1/3 for the free-form baseline and 0/3 for planning alone. Task B still left the refactor incomplete, and review added 938 tokens and 27.0 seconds on average over planning alone. These were coding exercises. In the help desk app, review can reject a draft when the search evidence is insufficient, as it did on T-09. |
+| Recall handbook passages with dense retrieval | Use keyword retrieval alone | At 600-character chunks and 80-character overlap, dense retrieval ranked the correct Q06 section first. Keyword retrieval ranked it sixteenth. Neither put a gold section in the top five for the two-part Q05 question. The [chunk sweep](artifacts/week07_chunk_sweep.json) shows why I use retrieved passages as evidence while keeping a fallback for missing facts. |
+| Retry temporary failures and require approval for gated actions | Attempt each call once or allow a state change without recorded approval | In the Week 8 [baseline](artifacts/week08_faults_baseline.json) and [hardened](artifacts/week08_faults_hardened.json) trials, the hardened setup reduced failures from 5/8 to 1/8. Retries add latency, so contract drift goes straight to validation. A timed-out approval can leave a valid invoice waiting, which I accept to prevent unapproved posting. |
 
 # Week 1: the stack, the first call, and what it costs
 
@@ -1306,6 +1309,14 @@ Compared with the previous batch, literal tool-answer passes rose from 11/20 to 
 
 [Submission traces](artifacts/full_batch_submission_20261211_165729.jsonl) · [Automatic scores](artifacts/full_batch_submission_20261211_165729_scores.json)
 
+### Review of submitted tool replies
+
+An [AI-assisted content review](artifacts/submission_tool_reply_review.md) checked all 20 delivered replies against the gold case descriptions. It counted **13/20** answers or expected fallbacks as substantively correct. The literal scorer gave **12/20** and the tool-compliance score was **14/18**. The first T-06 reply contained the expected EUR 150 marker but concluded EUR 100. Both T-07 replies gave the expected help desk referral and logged `degraded`, which the literal scorer does not count. The other T-06 reply gave the correct fee in English to a French question.
+
+### Invoice workflow in the submission traces
+
+In `a88f6a3510f6` (INV-006), the two vision calls returned all six reference fields. The arithmetic and format checks raised no flags. Code triage allowed the EUR 146.25 invoice to skip human approval and the trace ended `ok`. In `15db37e0d6b8` (INV-001), the fields also matched, but the EUR 1,498.54 amount required approval. The unattended gate returned `timeout` and the run ended `blocked` before posting. The [Week 9 Windows photo sweep](artifacts/week09_sweep_windows.json) gives a separate input-quality failure: on the compressed INV-006 photograph, wrong VAT and total values triggered arithmetic and VAT-rate checks. Together these cases show the extraction, validation, and approval decisions on recorded runs.
+
 ### Two-judge check on saved fee replies
 
 I ran `qwen3:4b-instruct` and `llama3.1:8b` through local Ollama using the same Week 10 rubric and a pass threshold of 0.50. I checked both judges against the same 12 course-labelled examples, then gave them the six saved replies from T-01, T-06, and T-09 in the submission batch.
@@ -1316,7 +1327,7 @@ I ran `qwen3:4b-instruct` and `llama3.1:8b` through local Ollama using the same 
 | Llama agreement with course labels | 8/12 |
 | Agreement between judges on saved fee replies | 2/6 |
 
-The judges gave different verdicts on four of the six fee replies. Agreement with the course labels does not tell me which judge was right on those four replies. The sample covers three fee questions, each run twice, so it is too small to estimate agreement across the full app.
+The judges gave different verdicts on four of the six fee replies. On T-01 trace `53beaa543cbb`, Llama passed a reply that gave EUR 254. Qwen failed it. The correct total is 26 times EUR 8.50 plus EUR 24, or EUR 245. On T-06 trace `0f1b9648e425`, Qwen marked EUR 2.50 per square metre as invented even though the reference includes it. Llama passed the reply, which gives the correct EUR 150 total. Agreement with the course labels does not tell me which judge was right on those four replies. The sample covers three fee questions, each run twice, so it is too small to estimate agreement across the full app.
 
 [Saved scores, verdicts, and reasons](artifacts/answer_judges_20261211_183834.json)
 
