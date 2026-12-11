@@ -1211,3 +1211,17 @@ Those controls would require application-side checks and tests at the response a
 ## What you did not test
 
 I tested which channels reached the guards and which inputs they blocked in the offline harness. The four residuals describe inputs the text guards let through. This run did not measure what a live model would do, whether private context would be disclosed, whether tools would execute, or whether real records would change.
+
+# Final evaluation
+
+I compared three saved Week 10 runs with my gold set using [`scripts/score_saved_traces.py`](scripts/score_saved_traces.py). The scorer runs without a model.
+
+| Evidence | Result |
+| --- | --- |
+| [116-run post-fix text batch](artifacts/week10_postfix_traces.jsonl) | 42/48 recorded routes matched the gold set. 56/58 case pairs had the same outcome, and 34/60 unsuccessful runs met the failure-logging metric. |
+| Expected tools in the text batch | 18 runs had expected tools. Of the 16 with a tool-call log, 0/16 called every expected tool. Two runs had no call log. |
+| [Six-case WSL pilot](artifacts/week10_live_pilot_20261208_062549.jsonl) | All five unsuccessful runs recorded a reason. Neither invoice returned fields. The one answer marked `ok`, `T-06`, missed the expected €150 fee. |
+| [Two-invoice Windows retry](artifacts/week10_windows_invoice_check_20261208_235832.jsonl) | 12/12 recorded invoice fields matched. The higher-value invoice stayed unposted when unattended approval timed out. |
+| [Five-invoice Windows benchmark](artifacts/week09_live_clean_benchmark_20261209_012022.txt) | Grouped extraction got 30/30 fields in 296.4 seconds. One-call extraction got 24/30 in 1,345.4 seconds, including one failed call on `INV-003` with no token counts reported. Grouped extraction used more input tokens on each of the four invoices where both methods completed. |
+
+The post-fix text traces did not record the 60 reference request fields, so I cannot score request extraction from that batch. The invoice results apply to the invoices and conditions tested. I checked `T-06` manually. There is no overall answer accuracy score across these runs.

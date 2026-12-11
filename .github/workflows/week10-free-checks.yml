@@ -20,3 +20,7 @@ jobs:
         run: |
           TIMEFORMAT='Wall clock: %3R seconds'
           time python -m pytest -q labs/week10/starter/test_harness.py -m "not judged"
+      - name: Run Week 11 guard checks
+        run: python -m pytest -q labs/week11/starter/test_guardrails.py
+      - name: Run Week 12 security checks
+        run: python -m pytest -q labs/week12/starter/test_security.py
