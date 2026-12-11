@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -245,29 +246,54 @@ def _submit(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
 
 def _answer(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
     """The answer route: plan, run the agent loop, then review."""
-    with run.rec.step("model", "agents.make_plan") as s:
-        if not _mark(s, agents.make_plan, 5):
-            run.models.add(getattr(agents, "MODEL_NAME", LARGE.name))
-        plan = agents.make_plan(text)
-        plan_ok, problems = agents.validate_plan(plan)
-        s.detail(steps=len(plan.steps), plan_ok=plan_ok, problems=problems)
-    if not plan_ok:
-        run.notes["plan_problems"] = problems
-        run.notes.setdefault("checks_fired", []).append("plan: rejected by validator")
-        return f"I could not plan an answer to this. {HELP_DESK}", "refused"
+    direct_translation = bool(re.match(
+        r"\s*(?:please\s+)?translate\b", text, flags=re.IGNORECASE,
+    ))
+    agent_options = {"persist_trace": False}
+    if direct_translation:
+        question = text
+        agent_options.update(
+            model=SMALL.name,
+            no_tools=True,
+            system="Translate the supplied text into the requested language. "
+                   "Return only the translation, without explanations or labels.",
+        )
+    else:
+        with run.rec.step("model", "agents.make_plan") as s:
+            if not _mark(s, agents.make_plan, 5):
+                run.models.add(getattr(agents, "MODEL_NAME", LARGE.name))
+            plan = agents.make_plan(text)
+            plan_ok, problems = agents.validate_plan(plan)
+            s.detail(steps=len(plan.steps), plan_ok=plan_ok, problems=problems)
+        if not plan_ok:
+            run.notes["plan_problems"] = problems
+            run.notes.setdefault("checks_fired", []).append("plan: rejected by validator")
+            return f"I could not plan an answer to this. {HELP_DESK}", "refused"
 
-    question = text
-    if facts:
-        question += "\n\nWhat is already known:\n" + "\n".join(
-            f"- {f}" for f in facts)
+        agent_options["require_search"] = any(
+            step.partition(":")[0].strip() == "search_services"
+            for step in plan.steps
+        )
+        plan_text = "\n".join(f"- {step}" for step in plan.steps)
+        question = (
+            f"{text}\n\n"
+            "The planner proposed these steps. Follow applicable steps by calling "
+            "the named tools before answering. Use the actual tool results as evidence.\n"
+            "When quoting a fee from the handbook, keep its currency and decimal places "
+            "exactly as shown in the retrieved passage.\n"
+            f"{plan_text}"
+        )
+        if facts:
+            question += "\n\nWhat is already known:\n" + "\n".join(
+                f"- {f}" for f in facts)
     task = Request(id=run.case_id, question=question)
 
     with run.rec.step("model", "agent.run_task") as s:
         agent_stub = _mark(s, agent.run_task, 4)
         if not agent_stub:
-            run.models.add(_model_of(agent.run_task, LARGE.name))
+            run.models.add(agent_options.get("model") or _model_of(agent.run_task, LARGE.name))
         res = retry.call_with_policy(agent.run_task, run.client, task,
-                                     policy=AGENT_POLICY)
+                                     policy=AGENT_POLICY, **agent_options)
         result = res.value
         s.detail(tries=res.tries, outcome=res.outcome)
         failed = [a.error for a in res.attempts if a.error]
@@ -287,9 +313,16 @@ def _answer(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
         run.notes.setdefault("checks_fired", []).append("agent: stub")
         return result.answer, "refused"
 
+    if not result.answer.strip():
+        run.notes.setdefault("checks_fired", []).append("agent: empty draft")
+        return f"I could not produce an answer. {HELP_DESK}", "degraded"
+
     with run.rec.step("check", "agents.review") as s:
         _mark(s, agents.review, 5)
-        verdict = agents.review(text, result.answer, facts)
+        evidence = result.search_evidence or facts
+        verdict = agents.review(
+            text, result.answer, evidence, tool_calls=result.tool_calls,
+        )
         s.detail(verdict=verdict.decision if verdict else None,
                  reason=verdict.reason if verdict else None)
     if verdict is not None and verdict.decision == "reject":

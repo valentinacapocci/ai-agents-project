@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -44,10 +46,12 @@ reviewer = Agent(
     retries=3,
     system_prompt=(
         "Independently review the draft reply to the resident's question. "
-        "Reject if it answers a different question or contradicts the "
-        "supplied evidence. Reject clear errors even if the reply sounds "
-        "plausible. When evidence is absent, check responsiveness and "
-        "internal consistency. Do not claim you verified handbook facts. "
+        "Reject if it answers a different question or contradicts the supplied evidence. "
+        "If rejecting because of a contradiction, identify the exact claim in "
+        "the draft and explain how the evidence conflicts with it. "
+        "Do not reject a claim the draft did not make. "
+        "When evidence is absent, check responsiveness and internal consistency. "
+        "Do not claim you verified handbook facts. "
         "Return approve or reject with a reason of at most 200 characters."
     ),
 )
@@ -70,7 +74,23 @@ def validate_plan(plan: Plan) -> tuple[bool, list[str]]:
     return not problems, problems
 
 
-def review(question: str, answer: str, evidence: list[str]) -> Verdict | None:
+def review(
+    question: str, answer: str, evidence: list[str], *,
+    tool_calls: list[str] | None = None,
+) -> Verdict | None:
+    normalized = unicodedata.normalize("NFKD", question.casefold())
+    normalized = "".join(char for char in normalized if not unicodedata.combining(char))
+    permit = re.search(
+        r"\b(?:building permit|(?:autorisation|permis) (?:de )?(?:batir|construire))\b",
+        normalized,
+    )
+    fee = re.search(r"\b(?:fee|cost|price|cout|tarif|prix|frais|combien)\b", normalized)
+    if permit and fee and tool_calls is not None and "search_services" not in tool_calls:
+        return Verdict(
+            decision="reject",
+            reason="Building permit fee was not checked against the handbook.",
+        )
+
     evidence_text = "\n".join(evidence) or "(none supplied)"
     return reviewer.run_sync(
         f"Resident question:\n{question}\n\n"

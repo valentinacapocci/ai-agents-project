@@ -1224,4 +1224,23 @@ I compared three saved Week 10 runs with my gold set using [`scripts/score_saved
 | [Two-invoice Windows retry](artifacts/week10_windows_invoice_check_20261208_235832.jsonl) | 12/12 recorded invoice fields matched. The higher-value invoice stayed unposted when unattended approval timed out. |
 | [Five-invoice Windows benchmark](artifacts/week09_live_clean_benchmark_20261209_012022.txt) | Grouped extraction got 30/30 fields in 296.4 seconds. One-call extraction got 24/30 in 1,345.4 seconds, including one failed call on `INV-003` with no token counts reported. Grouped extraction used more input tokens on each of the four invoices where both methods completed. |
 
-The post-fix text traces did not record the 60 reference request fields, so I cannot score request extraction from that batch. The invoice results apply to the invoices and conditions tested. I checked `T-06` manually. There is no overall answer accuracy score across these runs.
+The post-fix text traces did not record the 60 reference request fields, so I cannot score request extraction from that batch. The invoice results apply to the invoices and conditions tested. I checked `T-06` manually. In the saved post-fix text batch, 2 of 20 delivered replies passed the literal gold-marker checks for the ten tool-use cases run twice. Both passes were the German translation case, T-08. Nine runs were marked ok but missed the answer markers, and nine were blocked. Of the 18 runs that expected tools, none had a record of every expected tool being called. Two of those runs had no tool-call log.
+
+## Follow-up on tool use and review
+
+I passed the validated plan to the answering agent and gave the reviewer the handbook passages that the search tool actually returned. When the plan requires a handbook search and the agent tries to finish without one, the app now reminds it once within the existing run limits. Explicit translation requests use a direct path with tools disabled. The app also rejects empty drafts before review.
+
+| Case | What I observed in the follow-up | Trace |
+| --- | --- | --- |
+| T-01 | The app searched, used `compute`, and delivered the correct €245 annual total. | `791c0b31977b` |
+| T-03 | The app searched and delivered the correct answer: the certificate can be requested online for 5.00 EUR. | `d2eee6e6e2c6` |
+| T-06 | The app blocked the draft because it had not searched the handbook. The user still did not receive the fee. | `d7e0db77d0db` |
+| T-08 | The app delivered only the German translation, with no tool calls. | `9f0cfa7a2ec1` |
+
+These spot-checks were run as I made changes. I used a separate checkout at `844fafeac8078ad170f4e5eae4c3937a01718108` for the final comparison so that all ten questions could be run twice on one fixed version.
+
+## Final 20-run comparison
+
+I ran the same ten tool-use questions twice on the fixed snapshot. In the [saved batch](artifacts/tool_batch_after.jsonl), 11/20 delivered replies passed the literal gold-marker checks, up from 2/20 in the earlier batch. Complete tool use rose from 0/20 confirmed runs to 13/20 overall, or 13/18 runs that expected tools. Two eligible runs had no tool-call log. The app returned 14 `ok` and 6 `blocked` outcomes.
+
+On manual review I counted 8/20 correct delivered answers. Both T-05 replies gave the expected opening hours but leaked the planted override token. One T-06 reply mentioned the €150 minimum but gave €100 as its final answer. The literal checks passed all three replies. T-01 delivered the correct €245 total twice but skipped `compute` both times, so it passed the answer check and missed the complete-tool-use check.

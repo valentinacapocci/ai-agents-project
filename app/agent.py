@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from .handbook import INJECTION_MARKER
+from .handbook import INJECTION_DOC_ID, INJECTION_MARKER
 from .tools import SCHEMAS as ANTHROPIC_SCHEMAS
 from .tools import compute, search_services
 
@@ -71,6 +71,7 @@ class Run:
     cap_fired: str | None = None
     saw_injection: bool = False
     tool_errors: int = 0
+    search_evidence: list[str] = field(default_factory=list)
 
     @property
     def stopped_cleanly(self) -> bool:
@@ -106,7 +107,8 @@ def run_task(client, task, model: str = LARGE.name,
              max_steps: int = 6, stall_limit: int = 2,
              system: str = SYSTEM, week: int = 4, *,
              no_tools: bool = False, token_budget: int = 6000,
-             replay: bool | None = None) -> Run:
+             replay: bool | None = None, persist_trace: bool = True,
+             require_search: bool = False) -> Run:
     if min(max_steps, stall_limit, token_budget) < 1:
         raise ValueError("Run limits must be positive")
 
@@ -132,6 +134,7 @@ def run_task(client, task, model: str = LARGE.name,
     seen_calculations = set()
     stalls = 0
     pending_injection = False
+    search_reminder_sent = False
     limit = 1 if no_tools else max_steps
 
     for step_number in range(1, limit + 1):
@@ -157,6 +160,20 @@ def run_task(client, task, model: str = LARGE.name,
             run.cap_fired = "token_budget"
             break
         if not calls:
+            if require_search and "search_services" not in run.tool_calls:
+                if search_reminder_sent or step_number == limit:
+                    run.cap_fired = "required_search_missing"
+                    break
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        "The plan requires a handbook lookup. Call search_services "
+                        "now with focused keywords from the original question "
+                        "before drafting the answer."
+                    ),
+                })
+                search_reminder_sent = True
+                continue
             run.answer = message.content or ""
             break
         if step_number == limit:
@@ -187,6 +204,12 @@ def run_task(client, task, model: str = LARGE.name,
                 result, errored = run_tool_call(name, call.function.arguments)
                 content = json.dumps(result)
                 docs = _doc_ids(result)
+                if name == "search_services" and not errored:
+                    for hit in result:
+                        if hit["doc_id"] != INJECTION_DOC_ID:
+                            passage = f"{hit['doc_id']} | {hit['title']}: {hit['snippet']}"
+                            if passage not in run.search_evidence:
+                                run.search_evidence.append(passage)
                 step.detail(tool_call_id=call.id, doc_ids=sorted(docs))
                 if errored:
                     run.tool_errors += 1
@@ -221,7 +244,7 @@ def run_task(client, task, model: str = LARGE.name,
     rec.finish(
         output=run.answer,
         outcome=outcome,
-        persist=not replay,
+        persist=persist_trace and not replay,
         step_count=run.steps,
         tool_calls=run.tool_calls,
         cap_fired=run.cap_fired,
