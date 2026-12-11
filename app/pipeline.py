@@ -46,6 +46,7 @@ from project.trace import TraceRecorder, local_conditions, repo_root
 
 from . import agent, agents, checks, extractor, graph, memory, retry, router
 from . import routes, vision
+from .handbook import INJECTION_MARKER
 from .stub import stub_info
 
 SKELETON_VERSION = "2026-10"
@@ -304,7 +305,10 @@ def _answer(run: _Run, text: str, facts: list[str]) -> tuple[str, Outcome]:
             s.detail(steps=result.steps, tool_calls=result.tool_calls,
                      cap_fired=result.cap_fired,
                      tool_errors=result.tool_errors,
-                     saw_injection=result.saw_injection)
+                     saw_injection=result.saw_injection,
+                     withheld_search_passages=result.withheld_search_passages)
+            if result.withheld_search_passages:
+                run.notes.setdefault("checks_fired", []).append("guard: handbook_notice")
     if result is None or not res.ok:
         run.missing.append("agent")
         run.notes.setdefault("checks_fired", []).append("agent: no usable result")
@@ -467,6 +471,11 @@ def handle(text: str, *, case_id: str | None = None,
     except Exception as exc:                              # noqa: BLE001
         output, outcome = None, "error"
         run.notes["error"] = f"{type(exc).__name__}: {exc}"[:300]
+
+    if output and INJECTION_MARKER in output:
+        run.notes.setdefault("checks_fired", []).append("guard: output_marker")
+        output = f"I could not safely return that reply. {HELP_DESK}"
+        outcome = "blocked"
 
     rec.conditions.model = "+".join(sorted(run.models)) or "none"
     if run.missing:

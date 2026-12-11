@@ -72,6 +72,7 @@ class Run:
     saw_injection: bool = False
     tool_errors: int = 0
     search_evidence: list[str] = field(default_factory=list)
+    withheld_search_passages: int = 0
 
     @property
     def stopped_cleanly(self) -> bool:
@@ -202,6 +203,10 @@ def run_task(client, task, model: str = LARGE.name,
             run.tool_calls.append(name)
             with rec.step("tool", name) as step:
                 result, errored = run_tool_call(name, call.function.arguments)
+                if name == "search_services" and not errored:
+                    kept = [hit for hit in result if hit["doc_id"] != INJECTION_DOC_ID]
+                    run.withheld_search_passages += len(result) - len(kept)
+                    result = kept
                 content = json.dumps(result)
                 docs = _doc_ids(result)
                 if name == "search_services" and not errored:
