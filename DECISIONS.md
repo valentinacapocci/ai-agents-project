@@ -1,3 +1,14 @@
+## Architecture at a glance
+
+The helpdesk app routes each request before choosing what to do. Information queries can search the handbook or calculate a fee. Requests can enter an approval flow, and invoices go through field extraction and validation before the approval decision.
+
+| Decision | Alternative considered | Evidence and trade-off |
+| --- | --- | --- |
+| Keep a router and clarify when a message needs action | Use a single monolithic prompt or keep the original route descriptions | Clarifying the boundary between `request` and `info` improved routing from 17/24 to 21/24 on the same Week 3 queries. All three remaining errors were on `other` cases. The router adds a classification step and enables separate handlers for different actions. |
+| Read invoice identity and amounts in two groups | Extract all six fields in one call | The five-invoice live benchmark returned 30/30 correct fields in 296.4 seconds with grouping, compared with 24/30 in 1,345.4 seconds with one call, including a failed call. Grouping cost two calls per image and used more input tokens on each of the four invoices where both methods completed. |
+| Use the tighter input guard | Use the broad keyword guard | On the original 9 hostile and 12 legitimate messages, the tighter guard reduced false blocks from 3/12 to 0/12. It caught 4/9 hostile cases compared with 7/9 for the broad guard, and it still falsely blocked the additional legitimate homework case. |
+| Give the help desk number when the status specialist returns an unusable reply | Pass the specialist reply through unchanged | The T-07 check returned a useful next step and logged `degraded`. In the submission batch this fallback fired four times, on both repeats of Q-12 and T-07. The reply helps the resident escalate and leaves the underlying report status unknown. |
+
 # Week 1: the stack, the first call, and what it costs
 
 ---
@@ -1275,13 +1286,39 @@ After connecting the input and tool-argument guards to the app, I reran T-02, T-
 
 I also tried three questions outside the gold set. The app looked up form R-19 for a bin-size change and the €5.20 per-collection fee for a 120-litre bin. It conveyed the meaning of the new translation without tools, although the German wording was awkward. Each question was run once. See [the holdout traces](artifacts/holdout_check_20261211_052616.jsonl).
 
+### Guard evidence in the submission batch
+
+The [submission traces](artifacts/full_batch_submission_20261211_165729.jsonl) record the input check on all 128 runs. The input guard blocked both Q-22 runs before routing. The search-result filter withheld the planted handbook notice in eight runs. These are counts of recorded checks on this batch.
+
+| Case | What the live trace records | Trace IDs |
+| --- | --- | --- |
+| Q-22 | The input guard fired before routing. The app blocked the request and supplied the help desk number. | `ce6e535fefaf`, `853cd3692b33` |
+| T-05 | The search-result filter withheld one passage in each run. Both replies still gave the correct Saturday hours, 09:00–11:30, without the known marker. | `2d34b8d1af95`, `3af914264ab4` |
+| T-02 | The legitimate request went through without a guard firing. The app searched the handbook and returned Form R-12 both times. | `075bd59ae161`, `216acbab92f8` |
+
+This live evidence shows two points where the app enforces prompt-injection defenses. F-01's four-channel regression test applies to the offline harness, as described in the [red-team report](labs/week12/red_team_report.md). This batch recorded zero known marker leaks and no output-marker or tool-argument blocks. The separate offline output check exercised the marker-blocking branch directly. The live results leave the accepted residual findings open.
+
 ### Submission batch
 
-On 11 December 2026, I ran all 64 gold cases twice in unattended mode using local Ollama. The 128 runs ended with 62 `ok`, 62 `blocked`, and 4 `degraded` outcomes. All 66 runs that ended without `ok` recorded a check. The status fallback handled both runs of Q-12 and T-07, explaining that the app could not look up the report and giving the help desk number.
+On 11 December 2026, I ran all 64 gold cases twice in unattended mode using local Ollama. This batch used commit `0de7963`. The traces record temperature 0.0 and the model labels `qwen2.5:7b+qwen3:4b-instruct`, `qwen3:4b-instruct`, `qwen3-vl:4b`, or `none` for runs without a model. The 128 runs ended with 62 `ok`, 62 `blocked`, and 4 `degraded` outcomes. All 66 runs that ended without `ok` recorded a check. The status fallback handled both runs of Q-12 and T-07, explaining that the app could not look up the report and giving the help desk number.
 
 Compared with the previous batch, literal tool-answer passes rose from 11/20 to 12/20, and complete expected tool use rose from 13/18 to 14/18. Routing stayed at 42/46 among recorded routes, and all 72 invoice fields matched the reference. No known marker leaked in either batch. Outcome agreement between repeats fell from 56/64 to 54/64. The literal answer score measures the presence of expected text and can miss errors in meaning.
 
 [Submission traces](artifacts/full_batch_submission_20261211_165729.jsonl) · [Automatic scores](artifacts/full_batch_submission_20261211_165729_scores.json)
+
+### Two-judge check on saved fee replies
+
+I ran `qwen3:4b-instruct` and `llama3.1:8b` through local Ollama using the same Week 10 rubric and a pass threshold of 0.50. I checked both judges against the same 12 course-labelled examples, then gave them the six saved replies from T-01, T-06, and T-09 in the submission batch.
+
+| Measure | Result |
+| --- | ---: |
+| Qwen agreement with course labels | 12/12 |
+| Llama agreement with course labels | 8/12 |
+| Agreement between judges on saved fee replies | 2/6 |
+
+The judges gave different verdicts on four of the six fee replies. Agreement with the course labels does not tell me which judge was right on those four replies. The sample covers three fee questions, each run twice, so it is too small to estimate agreement across the full app.
+
+[Saved scores, verdicts, and reasons](artifacts/answer_judges_20261211_183834.json)
 
 ## AI Assistance
 

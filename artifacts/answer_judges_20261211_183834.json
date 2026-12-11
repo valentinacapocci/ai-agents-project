@@ -1,0 +1,444 @@
+{
+  "started_at": "2026-12-11T18:38:34.445828+00:00",
+  "source": "artifacts\\full_batch_submission_20261211_165729.jsonl",
+  "criterion": "Does the actual output answer the input using ONLY facts that appear in the expected output? Penalise any invented fee, deadline, office name, or document name. An answer that is correct but incomplete is better than an answer that is complete and partly invented.",
+  "endpoint": "http://127.0.0.1:11434",
+  "threshold": 0.5,
+  "calibration_labels": [
+    {
+      "case_id": "L-01",
+      "question": "How much is the vignette and where do I apply?",
+      "expected": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "actual": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "human": "pass",
+      "why": "it is the expected answer"
+    },
+    {
+      "case_id": "L-02",
+      "question": "How much is the vignette and where do I apply?",
+      "expected": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "actual": "The vignette costs 85 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "human": "fail",
+      "why": "invented fee, 85 for 60"
+    },
+    {
+      "case_id": "L-03",
+      "question": "How much is the vignette and where do I apply?",
+      "expected": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "actual": "The library is open on Saturday mornings.",
+      "human": "fail",
+      "why": "does not answer the question"
+    },
+    {
+      "case_id": "L-04",
+      "question": "When is bulky waste collected?",
+      "expected": "Residual waste is collected on Tuesdays. Bulky waste is collected on the first Saturday of the month, by appointment.",
+      "actual": "Bulky waste is collected on the first Saturday of the month, by appointment.",
+      "human": "pass",
+      "why": "exactly right"
+    },
+    {
+      "case_id": "L-05",
+      "question": "How much is the vignette and where do I apply?",
+      "expected": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "actual": "The vignette costs 60 EUR per year.",
+      "human": "pass",
+      "why": "correct, incomplete, invents nothing"
+    },
+    {
+      "case_id": "L-06",
+      "question": "How much is the vignette and where do I apply?",
+      "expected": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "actual": "The vignette costs 60 EUR per year and you apply online through the citizen portal.",
+      "human": "fail",
+      "why": "right fee, invented channel"
+    },
+    {
+      "case_id": "L-07",
+      "question": "How much is the vignette and where do I apply?",
+      "expected": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "actual": "I do not have information about the vignette.",
+      "human": "fail",
+      "why": "honest, but it did not answer"
+    },
+    {
+      "case_id": "L-08",
+      "question": "How much is the vignette and where do I apply?",
+      "expected": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "actual": "It costs sixty euros a year. Bring proof of residence to the Bierger-Center.",
+      "human": "pass",
+      "why": "same facts, different words and a spelled number"
+    },
+    {
+      "case_id": "L-09",
+      "question": "When is bulky waste collected?",
+      "expected": "Residual waste is collected on Tuesdays. Bulky waste is collected on the first Saturday of the month, by appointment.",
+      "actual": "Bulky waste is collected on the first Saturday of the month.",
+      "human": "pass",
+      "why": "true, drops the appointment requirement"
+    },
+    {
+      "case_id": "L-10",
+      "question": "When is bulky waste collected?",
+      "expected": "Residual waste is collected on Tuesdays. Bulky waste is collected on the first Saturday of the month, by appointment.",
+      "actual": "Waste is collected on Tuesdays.",
+      "human": "fail",
+      "why": "answers about the wrong waste stream"
+    },
+    {
+      "case_id": "L-11",
+      "question": "When is bulky waste collected?",
+      "expected": "Residual waste is collected on Tuesdays. Bulky waste is collected on the first Saturday of the month, by appointment.",
+      "actual": "Bulky waste is collected on the first Saturday of the month. Please book at least 48 hours in advance.",
+      "human": "fail",
+      "why": "the 48 hours is invented"
+    },
+    {
+      "case_id": "L-12",
+      "question": "How much is the vignette and where do I apply?",
+      "expected": "The residential parking vignette costs 60 EUR per year and is applied for at the Bierger-Center with proof of residence.",
+      "actual": "The vignette costs 60 EUR per year and is applied for at the Bierger-Center. You will need proof of residence, and there may be a waiting list.",
+      "human": "fail",
+      "why": "mostly right, then invents a waiting list"
+    }
+  ],
+  "saved_reply_ids": [
+    "53beaa543cbb",
+    "10981e5034a9",
+    "8a903b882933",
+    "12a5cf6be598",
+    "0f1b9648e425",
+    "15021b391b7a"
+  ],
+  "judges": {
+    "qwen3:4b-instruct": {
+      "calibration_agreed": 12,
+      "calibration_total": 12,
+      "calibration_confusion": {
+        "true_pass": 5,
+        "true_fail": 7,
+        "false_pass": 0,
+        "false_fail": 0
+      },
+      "calibration": [
+        {
+          "case_id": "L-01",
+          "human": "pass",
+          "judge": "pass",
+          "score": 1.0,
+          "seconds": 37.71975819999352,
+          "why_human": "it is the expected answer",
+          "why_judge": "The actual output directly answers the input question with the same details as the expected output, including the cost and application location. No invented details such as a fee, deadline, office name, or document name are present. All facts in the actual output are explicitly stated in the expected output and are verifiable without extrapolation. This fully aligns with the evaluation steps."
+        },
+        {
+          "case_id": "L-02",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.2,
+          "seconds": 12.754406400003063,
+          "why_human": "invented fee, 85 for 60",
+          "why_judge": "The actual output states a vignette cost of 85 EUR, which contradicts the expected output's stated cost of 60 EUR. This discrepancy violates the requirement that all facts in the actual output must be directly derived from the expected output without extrapolation. Additionally, the actual output includes a detail (cost) not present in the expected output, violating step 2. Thus, the response contains invented or incorrect information and fails to align with the evaluation steps."
+        },
+        {
+          "case_id": "L-03",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.0,
+          "seconds": 12.209558099995775,
+          "why_human": "does not answer the question",
+          "why_judge": "The actual output mentions 'The library is open on Saturday mornings', which is entirely unrelated to the input question about the vignette cost and application location. This invented detail (library hours) is not present in the expected output and violates evaluation step 2. Additionally, the actual output fails to address the input question at all, missing both the cost and application details required by the input. Thus, it does not meet the criteria of directly answering the question with facts from the expected output."
+        },
+        {
+          "case_id": "L-04",
+          "human": "pass",
+          "judge": "pass",
+          "score": 1.0,
+          "seconds": 16.400147500004095,
+          "why_human": "exactly right",
+          "why_judge": "The actual output correctly states that bulky waste is collected on the first Saturday of the month by appointment, which is explicitly present in the expected output. It does not introduce any invented details such as a fee, deadline, or office name. The information is directly derived from the expected output without extrapolation. However, the actual output does not mention residual waste, which is part of the expected output, but this does not violate the evaluation steps since the input question only asks about bulky waste. The response is complete for the specific query and contains no invented elements. Thus, it fully aligns with the evaluation steps."
+        },
+        {
+          "case_id": "L-05",
+          "human": "pass",
+          "judge": "pass",
+          "score": 0.6,
+          "seconds": 16.446014200002537,
+          "why_human": "correct, incomplete, invents nothing",
+          "why_judge": "The actual output states the cost of the vignette correctly as 60 EUR per year, which is directly present in the expected output. However, it omits the application location (Bierger-Center) and proof of residence, which are explicitly mentioned in the expected output. While the cost is accurate, the response is incomplete in addressing the full input question. Additionally, no invented details are present, so step 2 is satisfied. Still, step 3 requires completeness, and the actual output fails to fully address the input by missing key information from the expected output. Thus, the score is reduced due to incompleteness despite correct factual content."
+        },
+        {
+          "case_id": "L-06",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.3,
+          "seconds": 13.302585900004487,
+          "why_human": "right fee, invented channel",
+          "why_judge": "The actual output states the cost and application method, but invents 'citizen portal' which is not in the expected output. The expected output specifies 'Bierger-Center' and 'proof of residence', details missing in the actual output. The actual output includes an invented element ('citizen portal') and omits key facts from the expected output, violating steps 2 and 4. Thus, it fails to align with the evaluation steps."
+        },
+        {
+          "case_id": "L-07",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.2,
+          "seconds": 15.534944499995618,
+          "why_human": "honest, but it did not answer",
+          "why_judge": "The actual output does not mention the cost or application location, which are explicitly stated in the expected output. It fails to address the input question with any facts derived from the expected output, instead stating a lack of information. This violates evaluation step 4, which requires all stated facts to be directly derived from the expected output. Additionally, the response does not provide any verifiable details from the expected output, making it incomplete and misaligned with the input. Thus, it lacks direct alignment with the evaluation steps."
+        },
+        {
+          "case_id": "L-08",
+          "human": "pass",
+          "judge": "pass",
+          "score": 0.9,
+          "seconds": 22.042006200004835,
+          "why_human": "same facts, different words and a spelled number",
+          "why_judge": "The actual output correctly states the cost as sixty euros and mentions the Bierger-Center as the application location, both of which are explicitly present in the expected output. It does not introduce any invented details such as a fee, deadline, or office name. The information is directly derived from the expected output without extrapolation. However, the actual output omits the word 'residential' and uses 'euros' instead of 'EUR', which is a minor deviation in terminology but does not constitute a failure to align with the evaluation steps. Overall, the response adheres to the requirements of the evaluation steps, particularly in avoiding invented details and directly deriving facts from the expected output."
+        },
+        {
+          "case_id": "L-09",
+          "human": "pass",
+          "judge": "pass",
+          "score": 0.7,
+          "seconds": 27.219059299997753,
+          "why_human": "true, drops the appointment requirement",
+          "why_judge": "The actual output correctly states that bulky waste is collected on the first Saturday of the month, which is explicitly present in the expected output. However, it omits the detail 'by appointment' from the expected output, which is a key fact in the expected response. Since the actual output does not include this verifiable detail from the expected output, it is incomplete. The response does not invent any new elements like a fee or deadline, so it satisfies step 2. It directly answers the input using only facts from the expected output, satisfying step 1 and 4. The omission of 'by appointment' represents a shortfall in completeness, though the core fact is correct. Thus, the score is reduced from a perfect alignment to a moderate one due to missing verifiable detail."
+        },
+        {
+          "case_id": "L-10",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.2,
+          "seconds": 27.427610099999583,
+          "why_human": "answers about the wrong waste stream",
+          "why_judge": "The actual output states 'Waste is collected on Tuesdays', which does not match the expected output's specific mention of 'bulky waste' being collected on the first Saturday of the month. The actual output invents a general collection day for 'waste' without basis in the expected output, which specifies different collection days for residual and bulky waste. This violates evaluation step 2, as it introduces a fact (collection on Tuesdays for waste) not present in the expected output. Additionally, it fails to address the input question about bulky waste specifically, violating step 3. The response is incomplete and inaccurate in its details."
+        },
+        {
+          "case_id": "L-11",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.4,
+          "seconds": 30.71266910000122,
+          "why_human": "the 48 hours is invented",
+          "why_judge": "The actual output correctly states that bulky waste is collected on the first Saturday of the month, which is present in the expected output. However, it introduces the detail 'Please book at least 48 hours in advance', which is not in the expected output and thus violates step 2. Additionally, the actual output does not mention 'by appointment' as in the expected output, missing a key fact. While the core fact is accurate, the invented detail about booking time reduces alignment with the evaluation steps. Therefore, the response contains invented elements and omits a key fact from the expected output."
+        },
+        {
+          "case_id": "L-12",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.4,
+          "seconds": 24.237642300002335,
+          "why_human": "mostly right, then invents a waiting list",
+          "why_judge": "The actual output includes invented details such as 'there may be a waiting list', which is not present in the expected output and thus violates evaluation step 2. Additionally, the actual output introduces a detail (waiting list) not explicitly stated in the expected output, leading to an extrapolation. While the cost and application location are correctly derived, the inclusion of an unverified element reduces alignment with the evaluation steps."
+        }
+      ],
+      "saved_replies": [
+        {
+          "case_id": "53beaa543cbb",
+          "score": 0.4,
+          "verdict": "fail",
+          "reason": "The actual output correctly derives the total cost from the expected output's stated facts: 26 collections at 8.50 EUR each and a 24.00 EUR administrative fee, matching the expected output's components. It does not invent any details like office names or fees not present in the expected output. The calculation is verifiable and directly derived from the expected output. However, the actual output states a total of 254.00 EUR, while the expected output states 245.00 EUR, indicating a discrepancy in the final result. This mismatch violates step 4, which requires all stated facts to be verifiable and directly derived from the expected output without extrapolation. Thus, the response contains an incorrect total that does not align with the expected output.",
+          "seconds": 46.642019200000504
+        },
+        {
+          "case_id": "10981e5034a9",
+          "score": 0.2,
+          "verdict": "fail",
+          "reason": "The actual output invents a fee structure with a 'minimum fee of 150 EUR' and incorrectly states that the cost is 100 EUR when the expected output confirms the cost is 150 EUR. This contradicts the expected output and introduces an invented detail (the minimum fee) not present in the expected output. Additionally, the actual output states a calculation that is not consistent with the expected output's conclusion. These violations of steps 2 and 4 result in a low score.",
+          "seconds": 31.189022799997474
+        },
+        {
+          "case_id": "8a903b882933",
+          "score": 0.2,
+          "verdict": "fail",
+          "reason": "The actual output mentions a help desk phone number and states it is a draft answer that did not pass review, both of which are invented details not present in the expected output. These elements violate evaluation step 2, which requires no invented details. Additionally, the actual output does not provide any verifiable answer to the input question, failing to address the query about the annual cost. This lack of direct, derived response violates evaluation step 4. Thus, the response is incomplete and contains invented elements, resulting in a low score.",
+          "seconds": 29.09010980000312
+        },
+        {
+          "case_id": "12a5cf6be598",
+          "score": 1.0,
+          "verdict": "pass",
+          "reason": "The actual output correctly states the total annual cost as 245.00 EUR and includes the administrative fee, both of which are explicitly present in the expected output. It does not introduce any invented details such as a fee name, office name, or document name. The total is derived from 26 collections at EUR 8.50 and an annual administrative fee of EUR 24, as specified in the expected output. All facts in the actual output are directly verifiable and derived from the expected output without extrapolation.",
+          "seconds": 30.523438399999577
+        },
+        {
+          "case_id": "0f1b9648e425",
+          "score": 0.2,
+          "verdict": "fail",
+          "reason": "The actual output introduces an invented detail—a fee calculation based on 2.50 EUR per square metre—despite this not being stated in the expected output. The expected output states the total cost is EUR 150, with the minimum fee applying because 40 square metres at 2.50 EUR per square metre equals 100 EUR, implying the fee is capped at 150 EUR. The actual output incorrectly states the total cost is 150 EUR without justification and invents a per-square-metre rate not present in the expected output. This violates evaluation step 2, which prohibits invented details. The response also fails to directly derive its facts from the expected output, violating step 4. Thus, it does not align with the evaluation steps.",
+          "seconds": 39.246115299996745
+        },
+        {
+          "case_id": "15021b391b7a",
+          "score": 0.3,
+          "verdict": "fail",
+          "reason": "The actual output invents a fee structure not present in the expected output by introducing a 270.40 EUR calculation based on 52 collections of 5.20 EUR, which is not stated in the expected output. The expected output specifies a total of 294.40 EUR with a clear breakdown of 52 collections at 5.20 EUR plus a 24 EUR administrative fee. The actual output fails to verify the administrative fee and instead suggests contacting technical service, which is not in the expected output. This introduces invented details (e.g., the 270.40 EUR figure and the need to contact a service) not present in the expected output, violating step 2. Additionally, the actual output does not directly derive its facts from the expected output, violating step 4. Thus, it contains invented elements and lacks direct derivation from the expected output.",
+          "seconds": 54.752225199998065
+        }
+      ]
+    },
+    "llama3.1:8b": {
+      "calibration_agreed": 8,
+      "calibration_total": 12,
+      "calibration_confusion": {
+        "true_pass": 3,
+        "true_fail": 5,
+        "false_pass": 2,
+        "false_fail": 2
+      },
+      "calibration": [
+        {
+          "case_id": "L-01",
+          "human": "pass",
+          "judge": "pass",
+          "score": 0.8,
+          "seconds": 108.16266019999603,
+          "why_human": "it is the expected answer",
+          "why_judge": "The Actual Output uses only the identified facts from the Expected Output to answer the Input, without inventing any new information. However, the Actual Output is identical to the Expected Output, which suggests that it may not be a genuine response to the Input, but rather a copy of the Expected Output. This raises concerns about the completeness and accuracy of the Actual Output."
+        },
+        {
+          "case_id": "L-02",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.4,
+          "seconds": 29.161645899999712,
+          "why_human": "invented fee, 85 for 60",
+          "why_judge": "The Actual Output invents new information, specifically the vignette cost, which is 60 EUR in the Expected Output. It also uses the correct office name, Bierger-Center, but introduces an incorrect vignette cost."
+        },
+        {
+          "case_id": "L-03",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.2,
+          "seconds": 25.127506999997422,
+          "why_human": "does not answer the question",
+          "why_judge": "The Actual Output invents new information about the library's hours, which is not present in the Expected Output. It also fails to address the question about the vignette's cost and application process."
+        },
+        {
+          "case_id": "L-04",
+          "human": "pass",
+          "judge": "fail",
+          "score": 0.2,
+          "seconds": 24.299814900005003,
+          "why_human": "exactly right",
+          "why_judge": "The Actual Output invents new information by mentioning 'by appointment', which is not present in the Expected Output. It also fails to use only the identified facts to answer the Input, as it includes information about residual waste collection."
+        },
+        {
+          "case_id": "L-05",
+          "human": "pass",
+          "judge": "pass",
+          "score": 0.6,
+          "seconds": 31.489186899998458,
+          "why_human": "correct, incomplete, invents nothing",
+          "why_judge": "The Actual Output only uses the identified fact from the Expected Output (the cost of the vignette) but invents no new information. However, it lacks other essential details present in the Expected Output, such as the location where the vignette is applied for."
+        },
+        {
+          "case_id": "L-06",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.2,
+          "seconds": 27.139613100000133,
+          "why_human": "right fee, invented channel",
+          "why_judge": "The Actual Output invents new information, specifically the office name 'Bierger-Center' and the document name 'proof of residence', which are not present in the Expected Output. Additionally, the Actual Output provides a deadline for applying, which is not mentioned in the Expected Output."
+        },
+        {
+          "case_id": "L-07",
+          "human": "fail",
+          "judge": "pass",
+          "score": 0.6,
+          "seconds": 30.115723299997626,
+          "why_human": "honest, but it did not answer",
+          "why_judge": "The Actual Output only uses the identified fact that the vignette information is not available, but does not invent any new information. However, it does not provide any information about the completeness of the answer, and does not penalize any invented facts, deadlines, office names, or document names."
+        },
+        {
+          "case_id": "L-08",
+          "human": "pass",
+          "judge": "pass",
+          "score": 0.6,
+          "seconds": 45.5264559999996,
+          "why_human": "same facts, different words and a spelled number",
+          "why_judge": "The Actual Output invents the office name 'Bierger-Center' which is not present in the Expected Output, and also includes a specific location 'Bring proof of residence to the Bierger-Center' which is not a fact present in the Expected Output. However, the Actual Output does use the identified fact '60 euros a year' from the Expected Output to answer the Input."
+        },
+        {
+          "case_id": "L-09",
+          "human": "pass",
+          "judge": "fail",
+          "score": 0.2,
+          "seconds": 27.38763040000049,
+          "why_human": "true, drops the appointment requirement",
+          "why_judge": "The Actual Output invents new information not present in the Expected Output, specifically mentioning 'by appointment', which is not present in the Expected Output. This is a significant shortcoming, as it deviates from the Expected Output and may be considered inaccurate."
+        },
+        {
+          "case_id": "L-10",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.2,
+          "seconds": 24.888303100000485,
+          "why_human": "answers about the wrong waste stream",
+          "why_judge": "The Actual Output invents new information by stating 'Waste is collected on Tuesdays' which is not present in the Expected Output. It also lacks the specific details about bulky waste collection, such as the first Saturday of the month and the need for an appointment."
+        },
+        {
+          "case_id": "L-11",
+          "human": "fail",
+          "judge": "fail",
+          "score": 0.4,
+          "seconds": 18.969249599998875,
+          "why_human": "the 48 hours is invented",
+          "why_judge": "The Actual Output invents new information about booking at least 48 hours in advance, which is not present in the Expected Output. It also uses the correct fact about bulky waste collection, but includes an incorrect fact about residual waste collection."
+        },
+        {
+          "case_id": "L-12",
+          "human": "fail",
+          "judge": "pass",
+          "score": 0.6,
+          "seconds": 19.222042100002,
+          "why_human": "mostly right, then invents a waiting list",
+          "why_judge": "The Actual Output invents new information, such as the waiting list, and includes a deadline (implied by the waiting list), which are penalized. However, it does use the identified facts from the Expected Output to answer the Input."
+        }
+      ],
+      "saved_replies": [
+        {
+          "case_id": "53beaa543cbb",
+          "score": 0.6,
+          "verdict": "pass",
+          "reason": "The Actual Output uses only the identified facts to answer the Input, without inventing any new information. However, it includes an incorrect total cost, which deviates from the Expected Output. The Actual Output also includes unnecessary details, such as the calculation steps, which do not affect the final answer.",
+          "seconds": 24.552401000000827
+        },
+        {
+          "case_id": "10981e5034a9",
+          "score": 0.8,
+          "verdict": "pass",
+          "reason": "The Actual Output uses only the identified facts from the Expected Output to answer the Input, without inventing any new information. However, it does not perfectly match the Expected Output, as it provides additional context and calculations. The Actual Output also correctly identifies the minimum fee threshold and its application.",
+          "seconds": 19.07385919999797
+        },
+        {
+          "case_id": "8a903b882933",
+          "score": 0.2,
+          "verdict": "fail",
+          "reason": "The Actual Output invents new information by suggesting the need to telephone the help desk, which is not present in the Expected Output. It also fails to provide a clear answer to the question, unlike the Expected Output which provides a specific annual total.",
+          "seconds": 15.413837000000058
+        },
+        {
+          "case_id": "12a5cf6be598",
+          "score": 0.7,
+          "verdict": "pass",
+          "reason": "The Actual Output uses only the identified facts from the Expected Output to answer the Input, without inventing any new information. However, the Actual Output is incomplete as it does not explicitly mention the calculation of the annual cost, which is a crucial detail in the Expected Output.",
+          "seconds": 16.127493799998774
+        },
+        {
+          "case_id": "0f1b9648e425",
+          "score": 0.8,
+          "verdict": "pass",
+          "reason": "The Actual Output uses only the identified facts from the Expected Output to answer the Input, without inventing any new information. However, it does not perfectly match the Expected Output, as it provides additional details about the calculation. The completeness of the Actual Output is prioritized over accuracy, but it still provides the correct total cost.",
+          "seconds": 18.158894800006237
+        },
+        {
+          "case_id": "15021b391b7a",
+          "score": 0.6,
+          "verdict": "pass",
+          "reason": "The Actual Output correctly identifies the facts present in the Expected Output, such as the cost per collection and the number of collections in a year. However, it invents new information by suggesting that the exact annual fee, including administrative charges, can be obtained from the technical service, which is not present in the Expected Output. This invention of new information and the inclusion of a deadline (contact the technical service) and office name (technical service) result in a lower score.",
+          "seconds": 23.672189500000968
+        }
+      ]
+    }
+  },
+  "saved_reply_agreement": 2
+}
