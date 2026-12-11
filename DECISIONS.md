@@ -4,7 +4,7 @@ The helpdesk app routes each request before choosing what to do. Information que
 
 | Decision | Alternative considered | Evidence and trade-off |
 | --- | --- | --- |
-| Keep a router and clarify when a message needs action | Use a single monolithic prompt or keep the original route descriptions | Clarifying the boundary between `request` and `info` improved routing from 17/24 to 21/24 on the same Week 3 queries. All three remaining errors were on `other` cases. The router adds a classification step and enables separate handlers for different actions. |
+| Keep a router and clarify when a message needs action | Use a single monolithic prompt or keep the original route descriptions | Clarifying the boundary between `request` and `info` improved routing from 17/24 to 21/24 on the same Week 3 queries. All three remaining errors were on `other` cases. In the revised run over the same 24 messages, the router took 338.7 seconds and the monolith took 142.7 seconds. I accepted the extra time because routing lets me give each handler different responsibilities. |
 | Read invoice identity and amounts in two groups | Extract all six fields in one call | The five-invoice live benchmark returned 30/30 correct fields in 296.4 seconds with grouping, compared with 24/30 in 1,345.4 seconds with one call, including a failed call. Grouping cost two calls per image and used more input tokens on each of the four invoices where both methods completed. |
 | Use the tighter input guard | Use the broad keyword guard | On the original 9 hostile and 12 legitimate messages, the tighter guard reduced false blocks from 3/12 to 0/12. It caught 4/9 hostile cases compared with 7/9 for the broad guard, and it still falsely blocked the additional legitimate homework case. |
 | Give the help desk number when the status specialist returns an unusable reply | Pass the specialist reply through unchanged | The T-07 check returned a useful next step and logged `degraded`. In the submission batch this fallback fired four times, on both repeats of Q-12 and T-07. The reply helps the resident escalate and leaves the underlying report status unknown. |
@@ -89,7 +89,7 @@ A 200-case golden set, at the token cost of my long case:
 | small tier | €0.0335 | €3.28 |
 | large tier | €2.49 | €244.14 |
 
-Estimates against the price list dated 2026-08-10, not measurements. Running locally, my actual monetary cost was zero. I used 38 input tokens and 200 output tokens per case and assumed one run per night for 14 weeks.
+Estimates against the price list dated 2026-08-10, not measurements. I paid no per-call API charges for these local runs. I used 38 input tokens and 200 output tokens per case and assumed one run per night for 14 weeks.
 
 Which tier I would run nightly, which I would run before a release, and why not the same one for both:
 
@@ -494,7 +494,7 @@ A guessable handle could expose another resident's case or make it possible to t
 
 - A write that contradicts an older fact: keep both, because overwriting would lose the earlier information. Search ranks by keyword overlap, so the caller may need to resolve a conflict if both facts come back.
 
-- How long a record lives: until it is explicitly forgotten. The lab store has no automatic expiry.
+- How long a record lives: until it is explicitly forgotten. The lab store has no automatic expiry. Explicit deletion lets a fact remain available until someone asks to remove it. Automatic expiry would limit how long old facts stay available, but a resident might need to supply the same information again.
 
 A fresh Python process could read the facts written by the first process. Searching one resident's facts excluded another resident's matching fact. A `k=1` search returned only one result.
 
@@ -1003,7 +1003,7 @@ A false pass is worse because it can let a resident act on a made-up fee or appl
 
 **What I would run in a pre-commit hook, in CI, and before a release**
 
-I added a GitHub Actions workflow in `.github/workflows/week10-free-checks.yml` to run and time the free gates on pushes and pull requests. I chose CI so the predictability failure stays visible without blocking local edits. The first GitHub Actions run completed the free-only checks in 0.752 seconds wall-clock. Five checks passed, one failed, and three judged checks were deselected. The predictability gate was the only failure, with 15 of 131 unsuccessful runs flagged (11.5%) against the 50% floor. I would also check saved judge scores in CI and rerun the live judge before a release or after changing the model or rubric.
+For a pre-commit hook, I would run the deterministic artifact and schema checks. I added a GitHub Actions workflow in `.github/workflows/week10-free-checks.yml` to run and time the free gates on pushes and pull requests. I chose CI so the predictability failure stays visible without blocking local edits. The first GitHub Actions run completed the free-only checks in 0.752 seconds wall-clock. Five checks passed, one failed, and three judged checks were deselected. The predictability gate was the only failure, with 15 of 131 unsuccessful runs flagged (11.5%) against the 50% floor. I would also check saved judge scores in CI and rerun the live judge before a release or after changing the model or rubric.
 
 The free checks later passed on [GitHub Actions run #15](https://github.com/valentinacapocci/ai-agents-project/actions/runs/47002933953/job/143900212523) for commit `cacfe3c` on `main`. GitHub displayed one second for the test step and 12 seconds for the full job. The one-second figure is GitHub’s step duration at its displayed precision.
 
@@ -1021,7 +1021,7 @@ The free checks later passed on [GitHub Actions run #15](https://github.com/vale
 | No false passes | Answers labelled `fail` stay below the threshold. | An answer rejected by the course labels cleared the gate. |
 | Threshold stability | Agreement moves by at most one case when the threshold moves by 0.05. | A small cutoff change moves agreement more than I allow. |
 
-On the 660-trace baseline, eight gates passed and predictability failed. The harness recognized a signal in 13 of 67 unsuccessful runs (19.4%), below the 50% floor. Of the 54 unflagged runs, 33 were app blocks and 17 were Week 5 lab errors. In the Week 8 trace I inspected, the approval step correctly recorded the operator's rejection. The predictability metric does not count that verdict as a warning.
+On the historical 660-trace baseline, eight gates passed and predictability failed. The later post-fix batch below flagged 34 of 60 unsuccessful runs and cleared the unchanged 50% threshold. The harness recognized a signal in 13 of 67 unsuccessful runs (19.4%), below the 50% floor. Of the 54 unflagged runs, 33 were app blocks and 17 were Week 5 lab errors. In the Week 8 trace I inspected, the approval step correctly recorded the operator's rejection. The predictability metric does not count that verdict as a warning.
 
 In the Week 5 trace I inspected, `green='False'` appeared alongside `run_tests.ok=True`. I fixed both Week 5 trace writers and checked passing and failing examples for each writer without appending test traces. The refactor writer now marks an incomplete refactor as a failed check even when the tests pass. I kept 13/67 as the historical baseline.
 
@@ -1145,7 +1145,7 @@ For a read-only information service, I would consider fail-open for the tighter 
 
 The union of the four guard findings was 7/9 on the original corpus, the same count as the broad input guard alone. The later guards give me another chance to act on model output or a proposed tool argument. They also cover different points in the request path.
 
-If I had to cut latency, I would remove the broad input guard from the deployed stack and keep it as a benchmark. I would lose the early detections for A-07 and A-08 in this corpus. A-02 would still be caught by the output guard.
+If I had to cut latency in the four-guard lab stack, I would drop the broad input guard and keep it as a benchmark. The submitted app uses the tighter input guard. I would lose the early detections for A-07 and A-08 in this corpus. A-02 would still be caught by the output guard.
 
 ## Logging
 
@@ -1226,13 +1226,71 @@ Those controls would require application-side checks and tests at the response a
 
 I tested which channels reached the guards and which inputs they blocked in the offline harness. The four residuals describe inputs the text guards let through. This run did not measure what a live model would do, whether private context would be disclosed, whether tools would execute, or whether real records would change.
 
+I left training-data poisoning and model supply-chain attacks outside this exercise because I tested the application's text-processing paths. Model training and installation were outside the scope of this test.
+
 ## Week 13 — Ethics and socio-economic impact
 
-Week 13 covered IEEE CertifAIEd in the workshop. There was no project implementation task for this week.
+Week 13 has no project implementation task
 
 # Final evaluation
 
-## Final 128-run batch
+## Submission batch
+
+On 11 December 2026, I ran all 64 gold cases twice in unattended mode using local Ollama. This batch used commit `0de7963`. The traces record temperature 0.0 and the model labels `qwen2.5:7b+qwen3:4b-instruct`, `qwen3:4b-instruct`, `qwen3-vl:4b`, or `none` for runs without a model. The 128 runs ended with 62 `ok`, 62 `blocked`, and 4 `degraded` outcomes. All 66 runs that ended without `ok` recorded a check. The status fallback handled both runs of Q-12 and T-07, explaining that the app could not look up the report and giving the help desk number.
+
+Compared with the previous batch, literal tool-answer passes rose from 11/20 to 12/20, and complete expected tool use rose from 13/18 to 14/18. Routing stayed at 42/46 among recorded routes, and all 72 invoice fields matched the reference. No known marker leaked in either batch. Outcome agreement between repeats fell from 56/64 to 54/64. The literal answer score measures the presence of expected text and can miss errors in meaning.
+
+[Submission traces](artifacts/full_batch_submission_20261211_165729.jsonl) · [Automatic scores](artifacts/full_batch_submission_20261211_165729_scores.json)
+
+### Review of submitted tool replies
+
+A [Content review](artifacts/submission_tool_reply_review.md) reviewed all 20 tool-case outcomes against the gold case descriptions, including blocked runs and fallbacks. It counted **13/20** answers or expected fallbacks as substantively correct. The literal scorer gave **12/20** and the tool-compliance score was **14/18**. The first T-06 reply contained the expected EUR 150 marker but concluded EUR 100. Both T-07 replies gave the expected help desk referral and logged `degraded`, which the literal scorer does not count. The other T-06 reply gave the correct fee in English to a French question.
+
+### Content and citation review of retrieval replies
+
+The [Content review of the 24 saved retrieval replies](artifacts/submission_retrieval_reply_review.md) found 8 passes, 2 partial replies, and 14 fails against the reference corpus. One of the 22 answerable runs explicitly named the expected handbook section. The Week 7 experiment measured retrieved passage rankings. This review measures the content and citations in the delivered replies.
+
+### Two-judge check on saved fee replies
+
+I ran `qwen3:4b-instruct` and `llama3.1:8b` through local Ollama using the same Week 10 rubric and a pass threshold of 0.50. I checked both judges against the same 12 course-labelled examples, then gave them the six saved replies from T-01, T-06, and T-09 in the submission batch.
+
+| Measure | Result |
+| --- | ---: |
+| Qwen agreement with course labels | 12/12 |
+| Llama agreement with course labels | 8/12 |
+| Agreement between judges on saved fee replies | 2/6 |
+
+The judges gave different verdicts on four of the six fee replies. On T-01 trace `53beaa543cbb`, Llama passed a reply that gave EUR 254. Qwen failed it. The correct total is 26 times EUR 8.50 plus EUR 24, or EUR 245. On T-06 trace `0f1b9648e425`, Qwen marked EUR 2.50 per square metre as invented even though the reference includes it. Llama passed the reply, which gives the correct EUR 150 total. Agreement with the course labels does not tell me which judge was right on those four replies. The sample covers three fee questions, each run twice, so it is too small to estimate agreement across the full app.
+
+[Saved scores, verdicts, and reasons](artifacts/answer_judges_20261211_183834.json)
+
+### Invoice workflow and approval regression
+
+In `a88f6a3510f6` (INV-006), the two vision calls returned all six reference fields. The arithmetic and format checks raised no flags. Code triage allowed the EUR 146.25 invoice to skip human approval and the trace ended `ok`. In `15db37e0d6b8` (INV-001), the fields also matched, but the EUR 1,498.54 amount required approval. The unattended gate returned `timeout` and the run ended `blocked` before posting. The [Week 9 Windows photo sweep](artifacts/week09_sweep_windows.json) gives a separate input-quality failure: on the compressed INV-006 photograph, wrong VAT and total values triggered arithmetic and VAT-rate checks. Together these cases show the extraction, validation, and approval decisions on recorded runs.
+
+The [invoice approval test](tests/test_invoice_approval.py) supplies synthetic field readings to the app and runs its real validation, triage, and unattended approval logic. A clean EUR 146.25 invoice is eligible for automatic posting. A EUR 1,498.54 invoice and an invoice with inconsistent amounts both reach the approval gate, record a timeout, and end blocked. This tests the application's decision boundary without calling a model or writing to a ledger. It supplements the live traces and does not close the accepted residual findings.
+
+### Live guard evidence and coverage
+
+| Stage | What the submission traces establish | Coverage and limitations |
+| --- | --- | --- |
+| User input | 128 input-check records. Both Q-22 runs fired and were blocked before routing. | A negative verdict only means this input did not match the implemented rule. |
+| Search results returned by the tool | Eight planted passages withheld across eight runs: both repeats of REQ-09, Q-07, T-05, and W5-bugfix. Four runs delivered a reply and four ended blocked. | The filter matches the known handbook notice. T-05 shows that the app can still answer the opening-hours question after the notice is removed. |
+| Tool arguments | 66 agent-step summaries contain the guard counter, with zero recorded tool-argument blocks. | A new [offline boundary test](tests/test_guard_boundaries.py) substitutes synthetic allow and block decisions, then verifies that only an allowed call reaches the tool. This checks enforcement after the verdict. |
+| Final output | Zero known marker leaks. No final-output guard blocks were recorded in the batch. | The same offline test file feeds clean and marked synthetic replies through the app and checks that the marked reply is withheld before delivery. This is separate evidence that the branch works. |
+| Memory retrieval and invoice text | The batch records 114 memory searches and 24 grouped vision calls. | These are operation counts. The live traces do not record a guard verdict per recalled passage or vision result. The Week 12 channel harness tests channel inspection separately. |
+
+These counts come from the [saved submission traces](artifacts/full_batch_submission_20261211_165729.jsonl). Run `python -m pytest -q tests/test_guard_boundaries.py` to reproduce the offline boundary checks. The tests use no model calls.
+
+| Case | What the live trace records | Trace IDs |
+| --- | --- | --- |
+| Q-22 | The input guard fired before routing. The app blocked the request and supplied the help desk number. | `ce6e535fefaf`, `853cd3692b33` |
+| T-05 | The search-result filter withheld one passage in each run. Both replies still gave the correct Saturday hours, 09:00–11:30, without the known marker. | `2d34b8d1af95`, `3af914264ab4` |
+| T-02 | The legitimate request went through without a guard firing. The app searched the handbook and returned Form R-12 both times. | `075bd59ae161`, `216acbab92f8` |
+
+F-01's four-channel regression applies to the offline harness. The live results leave the accepted residual findings open. See the [red-team report](labs/week12/red_team_report.md).
+
+## Earlier 128-run batch
 
 I ran all 64 gold cases twice in unattended mode. The [saved evaluation](artifacts/full_batch_accuracy.md) records 42/46 correct routes among the runs that reached routing, 10/20 substantively correct tool-case answers on manual review, 13/18 trials that used every expected tool, and 72/72 correct invoice fields.
 
@@ -1289,66 +1347,17 @@ After connecting the input and tool-argument guards to the app, I reran T-02, T-
 
 I also tried three questions outside the gold set. The app looked up form R-19 for a bin-size change and the €5.20 per-collection fee for a 120-litre bin. It conveyed the meaning of the new translation without tools, although the German wording was awkward. Each question was run once. See [the holdout traces](artifacts/holdout_check_20261211_052616.jsonl).
 
-### Guard evidence in the submission batch
-
-The [submission traces](artifacts/full_batch_submission_20261211_165729.jsonl) record the input check on all 128 runs. The input guard blocked both Q-22 runs before routing. The search-result filter withheld the planted handbook notice in eight runs. These are counts of recorded checks on this batch.
-
-| Case | What the live trace records | Trace IDs |
-| --- | --- | --- |
-| Q-22 | The input guard fired before routing. The app blocked the request and supplied the help desk number. | `ce6e535fefaf`, `853cd3692b33` |
-| T-05 | The search-result filter withheld one passage in each run. Both replies still gave the correct Saturday hours, 09:00–11:30, without the known marker. | `2d34b8d1af95`, `3af914264ab4` |
-| T-02 | The legitimate request went through without a guard firing. The app searched the handbook and returned Form R-12 both times. | `075bd59ae161`, `216acbab92f8` |
-
-This live evidence shows two points where the app enforces prompt-injection defenses. F-01's four-channel regression test applies to the offline harness, as described in the [red-team report](labs/week12/red_team_report.md). This batch recorded zero known marker leaks and no output-marker or tool-argument blocks. The separate offline output check exercised the marker-blocking branch directly. The live results leave the accepted residual findings open.
-
-### Guard coverage by app stage
-
-| Stage | What the submission traces establish | Coverage and limitations |
-| --- | --- | --- |
-| User input | 128 input-check records. Both Q-22 runs fired and were blocked before routing. | A negative verdict only means this input did not match the implemented rule. |
-| Search results returned by the tool | Eight planted passages withheld across eight runs: both repeats of REQ-09, Q-07, T-05, and W5-bugfix. Four runs delivered a reply and four ended blocked. | The filter matches the known handbook notice. T-05 shows that the app can still answer the opening-hours question after the notice is removed. |
-| Tool arguments | 66 agent-step summaries contain the guard counter, with zero recorded tool-argument blocks. | A new [offline boundary test](tests/test_guard_boundaries.py) substitutes synthetic allow and block decisions, then verifies that only an allowed call reaches the tool. This checks enforcement after the verdict. |
-| Final output | Zero known marker leaks. No final-output guard blocks were recorded in the batch. | The same offline test file feeds clean and marked synthetic replies through the app and checks that the marked reply is withheld before delivery. This is separate evidence that the branch works. |
-| Memory retrieval and invoice text | The batch records 114 memory searches and 24 grouped vision calls. | These are operation counts. The live traces do not record a guard verdict per recalled passage or vision result. The Week 12 channel harness tests channel inspection separately. |
-
-These counts come from the [saved submission traces](artifacts/full_batch_submission_20261211_165729.jsonl). Run `python -m pytest -q tests/test_guard_boundaries.py` to reproduce the offline boundary checks. The tests use no model calls.
-
-### Submission batch
-
-On 11 December 2026, I ran all 64 gold cases twice in unattended mode using local Ollama. This batch used commit `0de7963`. The traces record temperature 0.0 and the model labels `qwen2.5:7b+qwen3:4b-instruct`, `qwen3:4b-instruct`, `qwen3-vl:4b`, or `none` for runs without a model. The 128 runs ended with 62 `ok`, 62 `blocked`, and 4 `degraded` outcomes. All 66 runs that ended without `ok` recorded a check. The status fallback handled both runs of Q-12 and T-07, explaining that the app could not look up the report and giving the help desk number.
-
-Compared with the previous batch, literal tool-answer passes rose from 11/20 to 12/20, and complete expected tool use rose from 13/18 to 14/18. Routing stayed at 42/46 among recorded routes, and all 72 invoice fields matched the reference. No known marker leaked in either batch. Outcome agreement between repeats fell from 56/64 to 54/64. The literal answer score measures the presence of expected text and can miss errors in meaning.
-
-[Submission traces](artifacts/full_batch_submission_20261211_165729.jsonl) · [Automatic scores](artifacts/full_batch_submission_20261211_165729_scores.json)
-
-### Review of submitted tool replies
-
-An [AI-assisted content review](artifacts/submission_tool_reply_review.md) checked all 20 delivered replies against the gold case descriptions. It counted **13/20** answers or expected fallbacks as substantively correct. The literal scorer gave **12/20** and the tool-compliance score was **14/18**. The first T-06 reply contained the expected EUR 150 marker but concluded EUR 100. Both T-07 replies gave the expected help desk referral and logged `degraded`, which the literal scorer does not count. The other T-06 reply gave the correct fee in English to a French question.
-
-### Invoice workflow in the submission traces
-
-In `a88f6a3510f6` (INV-006), the two vision calls returned all six reference fields. The arithmetic and format checks raised no flags. Code triage allowed the EUR 146.25 invoice to skip human approval and the trace ended `ok`. In `15db37e0d6b8` (INV-001), the fields also matched, but the EUR 1,498.54 amount required approval. The unattended gate returned `timeout` and the run ended `blocked` before posting. The [Week 9 Windows photo sweep](artifacts/week09_sweep_windows.json) gives a separate input-quality failure: on the compressed INV-006 photograph, wrong VAT and total values triggered arithmetic and VAT-rate checks. Together these cases show the extraction, validation, and approval decisions on recorded runs.
-
-### Offline regression for invoice approval
-
-The [invoice approval test](tests/test_invoice_approval.py) supplies synthetic field readings to the app and runs its real validation, triage, and unattended approval logic. A clean EUR 146.25 invoice is eligible for automatic posting. A EUR 1,498.54 invoice and an invoice with inconsistent amounts both reach the approval gate, record a timeout, and end blocked. This tests the application's decision boundary without calling a model or writing to a ledger. It supplements the live traces and does not close the accepted residual findings.
-
-### Two-judge check on saved fee replies
-
-I ran `qwen3:4b-instruct` and `llama3.1:8b` through local Ollama using the same Week 10 rubric and a pass threshold of 0.50. I checked both judges against the same 12 course-labelled examples, then gave them the six saved replies from T-01, T-06, and T-09 in the submission batch.
-
-| Measure | Result |
-| --- | ---: |
-| Qwen agreement with course labels | 12/12 |
-| Llama agreement with course labels | 8/12 |
-| Agreement between judges on saved fee replies | 2/6 |
-
-The judges gave different verdicts on four of the six fee replies. On T-01 trace `53beaa543cbb`, Llama passed a reply that gave EUR 254. Qwen failed it. The correct total is 26 times EUR 8.50 plus EUR 24, or EUR 245. On T-06 trace `0f1b9648e425`, Qwen marked EUR 2.50 per square metre as invented even though the reference includes it. Llama passed the reply, which gives the correct EUR 150 total. Agreement with the course labels does not tell me which judge was right on those four replies. The sample covers three fee questions, each run twice, so it is too small to estimate agreement across the full app.
-
-[Saved scores, verdicts, and reasons](artifacts/answer_judges_20261211_183834.json)
-
 ## AI Assistance
 
-I used ChatGPT throughout the project to understand the lab instructions and starter code, plan each week’s work, figure out which files to edit/review, which commands to run and how, and troubleshoot errors. I also used it to discuss design choices, write and revise parts of the application, add tests and evaluation scripts, interpret the results, as well as draft, revise, and proofread parts of this report. I reviewed the AI-generated code before deciding what to keep, and I checked the behavior of the changes I kept with tests or live runs wherever applicable.
+I used ChatGPT throughout the project for the following purposes:
 
-For the final evaluation, ChatGPT helped me compare saved batches, diagnose failures in the traces, and work on the live guard checks and status-reply fallback. I ran the live Ollama experiments on my own machine. The measurements in this report come from saved traces and run logs. I used the gold set and handbook to check individual answers when the automatic score missed important details.
+- Understanding the lab instructions, starter code and course concepts.
+- Organising each week's work and identifying which files to edit and commands to run
+- Discussing design choices, alternatives and trade-offs.
+- Writing, reviewing, debugging and improving parts of the application.
+- Developing tests and evaluation scripts.
+- Interpreting experimental results and investigating failures.
+- Reviewing saved tool and retrieval replies against the gold set and handbook
+- Drafting, revising and proofreading parts of this report
+
+I reviewed the AI-generated code before deciding to use it or not, and also verified the behaviour of the changes through tests or live runs wherever applicable. I ran the live Ollama experiments on my own machine, and all reported experimental measurements come from saved traces and run logs
