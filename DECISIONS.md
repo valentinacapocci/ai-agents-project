@@ -1025,6 +1025,12 @@ I reran the original 58 text cases twice after the logging fix. The new batch sa
 
 I also extended new app traces to capture structured request and invoice fields and explicit reasons when a stage stops a run. In two offline tests through `pipeline.handle()`, a blocked request retained its extracted fields and approval rejection, and a blocked invoice retained all six fields and its approval timeout. The predictability metric recognized both unsuccessful runs (2/2). The tests used mocked responses and wrote no trace records.
 
+I followed the mocked checks with a six-case live pilot on WSL (`artifacts/week10_live_pilot_20261208_062549.jsonl`). The run took 73 minutes and 17 seconds. The reviewer blocked three drafts, one text case finished with `ok`, and both invoices were refused after their vision calls timed out. All five unsuccessful runs recorded a reason.
+
+I retried just the two invoices on Windows Ollama (`artifacts/week10_windows_invoice_check_20261208_235832.jsonl`). Both returned all six fields correctly against the reference values. The €1,498.54 invoice was held for approval and remained unposted when approval timed out in unattended mode. The €146.25 invoice finished with `ok`. The two cases took 4 minutes and 21 seconds.
+
+I also checked the pilot's `ok` answer for `T-06` against the expected fee. The reply told the resident to ask the town hall and never called `search_services`. The correct fee is €150 because 40 m² at €2.50 per m² gives €100 and the €150 minimum applies. The reviewer approved the reply, so this case shows how a run can finish with `ok` while missing the answer.
+
 **How I made the gates fail on purpose**
 
 I tested the judged gates using my saved live Windows scores. At a temporary cutoff of 0.15, the agreement gate failed at 6 of 12 labels, and the no-false-passes gate caught six answers labelled `fail` that cleared the cutoff. The threshold-stability gate passed at 0.15 because agreement stayed within its tolerance as the cutoff moved.
