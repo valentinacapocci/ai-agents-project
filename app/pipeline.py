@@ -354,6 +354,11 @@ def _specialist(run: _Run, route: str, text: str) -> tuple[str, Outcome]:
     if stubbed:
         run.notes.setdefault("checks_fired", []).append(f"specialist {route}: stub")
         return answer, "refused"
+    if route == "status" and (
+        not answer or " ".join(answer.casefold().split()) == " ".join(text.casefold().split())
+    ):
+        run.notes.setdefault("checks_fired", []).append("status: unusable reply")
+        return f"I cannot check the current status of an existing report here. {HELP_DESK}", "degraded"
     return answer, "ok"
 
 
